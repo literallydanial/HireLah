@@ -103,12 +103,12 @@ $preselect_job_id = $_GET['job_id'] ?? '';
                             </select>
                         </div>
 
-                        <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+                        <div class="dropzone" id="dropzone" onclick="openFileBrowser()">
                             <div style="font-size:46px; margin-bottom:12px;">📁</div>
                             <div style="font-size:15px; font-weight:700; color:var(--txt); margin-bottom:8px;">Drag & drop resumes here</div>
                             <div style="font-size:12px; color:var(--mut); margin-bottom:20px;">PDF supported • Multiple files at once</div>
                             <div class="btn-secondary">📂 Browse Files</div>
-                            <input type="file" name="resumes[]" id="fileInput" multiple accept=".pdf" style="display:none" onchange="renderSelectedFiles()">
+                            <input type="file" name="resumes[]" id="fileInput" multiple accept=".pdf" style="display:none" onchange="handleFilesPicked()">
                         </div>
 
                         <div id="selectedFilesList" style="margin-top:12px; display:none;"></div>
@@ -257,9 +257,47 @@ function formatFileSize(bytes) {
 function removeSelectedFile(index) {
     var fileInput = document.getElementById('fileInput');
     var remaining = Array.prototype.slice.call(fileInput.files).filter(function(_, i) { return i !== index; });
+    applyFilesToInput(remaining);
+    renderSelectedFiles();
+}
+
+// Rebuilds the file input's (read-only) FileList from a plain array -- the
+// documented way to set .files, since it can't be assigned to directly.
+function applyFilesToInput(fileArray) {
+    var fileInput = document.getElementById('fileInput');
     var dt = new DataTransfer();
-    remaining.forEach(function(f) { dt.items.add(f); });
+    fileArray.forEach(function(f) { dt.items.add(f); });
     fileInput.files = dt.files;
+}
+
+// Combines two file arrays, skipping anything already present (by name+size)
+// so picking/dropping the same resume twice doesn't stage it twice over.
+function mergeUniqueFiles(existing, incoming) {
+    var merged = existing.slice();
+    incoming.forEach(function(nf) {
+        var isDupe = merged.some(function(ef) { return ef.name === nf.name && ef.size === nf.size; });
+        if (!isDupe) merged.push(nf);
+    });
+    return merged;
+}
+
+// Snapshot of whatever's already staged, taken right before the native file
+// dialog opens -- the dialog's own result REPLACES fileInput.files entirely
+// (that's the browser's own behavior, not something this code controls), so
+// without this, picking files a second time wiped out the first batch instead
+// of adding to it. HR could only ever screen one batch of hand-picked files at
+// a time instead of building up a specific set (e.g. "just resume #2 and #8").
+var filesBeforeBrowse = [];
+function openFileBrowser() {
+    var fileInput = document.getElementById('fileInput');
+    filesBeforeBrowse = Array.prototype.slice.call(fileInput.files || []);
+    fileInput.click();
+}
+
+function handleFilesPicked() {
+    var fileInput = document.getElementById('fileInput');
+    var newlyPicked = Array.prototype.slice.call(fileInput.files || []);
+    applyFilesToInput(mergeUniqueFiles(filesBeforeBrowse, newlyPicked));
     renderSelectedFiles();
 }
 
@@ -342,11 +380,8 @@ function renderSelectedFiles() {
         }
         if (!pdfs.length) return;
 
-        // Drag-and-drop file lists are read-only; a DataTransfer is the
-        // documented way to build a FileList the input will actually accept.
-        var dt = new DataTransfer();
-        pdfs.forEach(function(f) { dt.items.add(f); });
-        fileInput.files = dt.files;
+        var existing = Array.prototype.slice.call(fileInput.files || []);
+        applyFilesToInput(mergeUniqueFiles(existing, pdfs));
 
         renderSelectedFiles();
     });
