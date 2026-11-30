@@ -121,6 +121,14 @@ try {
         'score' => $ai_data['overall_score'] ?? null,
         'ai_warning' => $ai_warning,
     ]);
+} catch (PDOException $e) {
+    // Full detail (including the raw driver error) goes to the server log for
+    // debugging -- but a raw SQLSTATE/driver message is meaningless to an HR
+    // user and, since it can run long, it was crowding the filename out of its
+    // progress row entirely. Show a short, readable reason instead.
+    error_log("Upload DB Error ($name): " . $e->getMessage());
+    http_response_code(500);
+    echo json_encode(['success' => false, 'error' => 'Could not save this resume due to an unexpected formatting issue. Please try re-uploading it.', 'name' => $name]);
 } catch (Exception $e) {
     error_log("Upload Error ($name): " . $e->getMessage());
     http_response_code(500);

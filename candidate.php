@@ -489,8 +489,13 @@ $candidate_rank = (int)$rank_stmt->fetchColumn() + 1;
                 <div style="font-size:9px; color:var(--mut); letter-spacing:0.8px">POWERED BY AI</div>
             </div>
             <nav style="display:flex; gap:4px; margin-left:24px">
-                <?php 
-                $backLink = ($_SESSION['user_role'] ?? '') === 'employer' ? 'employer_dashboard.php' : (($_SESSION['user_role'] ?? '') === 'candidate' ? 'candidate_dashboard.php' : 'admin_dashboard.php');
+                <?php
+                // Preserve which job this candidate belongs to so an employer lands back on
+                // that job's filtered applicant list instead of the all-jobs overview, which
+                // made them re-pick the job and re-apply filters every single time.
+                $backLink = ($_SESSION['user_role'] ?? '') === 'employer'
+                    ? ('employer_dashboard.php' . (!empty($c['job_id']) ? '?job_id=' . urlencode($c['job_id']) : ''))
+                    : (($_SESSION['user_role'] ?? '') === 'candidate' ? 'candidate_dashboard.php' : 'admin_dashboard.php');
                 ?>
                 <a href="<?= $backLink ?>">&larr; Back to Dashboard</a>
             </nav>

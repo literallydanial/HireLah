@@ -185,8 +185,8 @@ async function startBulkUpload() {
         var row = document.createElement('div');
         row.style.cssText = 'display:flex; align-items:center; gap:10px; padding:8px 12px; border:1px solid var(--bdr); border-radius:8px; margin-bottom:6px; background:var(--card-solid, #fff); font-size:12.5px;';
         row.innerHTML = '<span class="upload-row-icon">⬜</span>' +
-            '<span style="flex:1; font-weight:600; color:var(--txt); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + f.name.replace(/</g, '&lt;') + '</span>' +
-            '<span class="upload-row-status" style="color:var(--mut);">Waiting...</span>';
+            '<span class="upload-row-name" title="' + f.name.replace(/</g, '&lt;') + '" style="flex:0 1 220px; min-width:90px; font-weight:600; color:var(--txt); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + f.name.replace(/</g, '&lt;') + '</span>' +
+            '<span class="upload-row-status" style="flex:1; min-width:0; color:var(--mut); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Waiting...</span>';
         progressList.appendChild(row);
         return row;
     });
@@ -222,12 +222,14 @@ async function startBulkUpload() {
             } else {
                 icon.textContent = '❌';
                 status.textContent = data.error || 'Failed';
+                status.title = data.error || 'Failed';
                 status.style.color = 'var(--red)';
                 errorCount++;
             }
         } catch (err) {
             icon.textContent = '❌';
             status.textContent = 'Network error';
+            status.title = 'Network error';
             status.style.color = 'var(--red)';
             errorCount++;
         }

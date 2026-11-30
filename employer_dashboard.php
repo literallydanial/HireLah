@@ -628,6 +628,17 @@ foreach ($jobs as $j) {
     </main>
 
     <script>
+    // When a specific job is selected (?job_id=...), HR almost always wants the
+    // candidate list for that job, not the stats/analytics cards above it --
+    // jump straight past them instead of leaving HR to scroll down manually
+    // every time (e.g. returning here from a candidate's profile page).
+    (function () {
+        if (new URLSearchParams(window.location.search).get('job_id')) {
+            var table = document.getElementById('candidatesTable');
+            if (table) table.scrollIntoView({ behavior: 'instant', block: 'start' });
+        }
+    })();
+
     function filterCandidatesTable() {
         var input = document.getElementById('candidateSearchInput');
         var filter = input.value.toLowerCase().trim();

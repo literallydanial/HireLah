@@ -59,6 +59,25 @@ function extract_raw_pdf_text($filepath) {
     return trim($plain);
 }
 
+// Some PDFs encode characters outside the Basic Multilingual Plane (emoji
+// bullets like the diamond "\u{1F539}" some resumes use instead of "-"/"*")
+// as a UTF-16 surrogate pair. Smalot\PdfParser and our own raw-stream
+// fallback occasionally mis-decode that pair, producing two standalone
+// "lone surrogate" codepoints re-encoded as invalid UTF-8 (CESU-8) --
+// MySQL's strict utf8mb4 columns reject those bytes outright (error 1366),
+// aborting the whole insert for that one resume. Strip them (and anything
+// else that isn't valid UTF-8) rather than let a single bullet character
+// take down an entire candidate's screening.
+function sanitize_utf8_text($text) {
+    if ($text === null || $text === '') return $text;
+    $text = preg_replace('/\xED[\xA0-\xBF][\x80-\xBF]/', '', $text);
+    if ($text !== '' && !mb_check_encoding($text, 'UTF-8')) {
+        $clean = @iconv('UTF-8', 'UTF-8//IGNORE', $text);
+        $text = ($clean !== false) ? $clean : preg_replace('/[\x80-\xFF]/', '', $text);
+    }
+    return $text;
+}
+
 function extract_text_from_pdf($filepath) {
     if (!file_exists($filepath)) {
         return "";
@@ -95,6 +114,8 @@ function extract_text_from_pdf($filepath) {
     if ($prev_memory_limit !== false) @ini_set('memory_limit', $prev_memory_limit);
     if ($prev_time_limit !== false) @set_time_limit((int)$prev_time_limit);
 
+    $text = sanitize_utf8_text($text);
+
     return ($text !== null && trim($text) !== '') ? $text : "Candidate PDF Resume Uploaded.";
 }
 
@@ -110,7 +131,7 @@ function extract_text_from_docx($filepath) {
             if ($xml) {
                 $xml = preg_replace('/<\/w:p>/', "\n", $xml);
                 $xml = preg_replace('/<\/w:tr>/', "\n", $xml);
-                $text = trim(strip_tags($xml));
+                $text = sanitize_utf8_text(trim(strip_tags($xml)));
                 if (!empty($text)) {
                     return $text;
                 }
@@ -128,7 +149,7 @@ function extract_text_from_resume_file($filepath) {
     } elseif ($ext === 'docx') {
         return extract_text_from_docx($filepath);
     } elseif ($ext === 'txt') {
-        return @file_get_contents($filepath) ?: "";
+        return sanitize_utf8_text(@file_get_contents($filepath) ?: "");
     }
     $txt = extract_text_from_pdf($filepath);
     if (!empty(trim($txt)) && $txt !== 'Candidate PDF Resume Uploaded.') {
