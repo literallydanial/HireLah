@@ -551,7 +551,18 @@ $activities = array_slice($activities, 0, 10);
 $all_users = $pdo->query("SELECT id, name, email, role, is_verified, created_at FROM users ORDER BY created_at DESC")->fetchAll();
 $all_jobs = $pdo->query("SELECT id, job_title, department, employment_type, status, location, created_at FROM jobs ORDER BY created_at DESC")->fetchAll();
 $all_companies = $pdo->query("SELECT id, name, website, ssm_number, contact_email, created_at FROM companies ORDER BY created_at DESC")->fetchAll();
-$all_reviews = $pdo->query("SELECT id, filename, overall_score, rating_label, created_at FROM resume_reviews ORDER BY created_at DESC")->fetchAll();
+// "All AI Resume Reviews" combines the two sources that actually produce a
+// scored AI review: candidate Self-Checker submissions and Employer
+// Bulk-Upload screenings. AI Resume Builder output is excluded on purpose --
+// it's AI-generated content, not an AI *review* of a resume, and has no
+// overall_score/rating_label to show here (it's tracked separately on the
+// AI Usage page instead).
+$all_reviews = $pdo->query("
+    SELECT id, filename, overall_score, rating_label, created_at, 'Self-Checker' as review_source FROM resume_reviews
+    UNION ALL
+    SELECT id, filename, overall_score, relevance_label as rating_label, created_at, 'Employer Upload' as review_source FROM candidates WHERE screened = 1 AND user_id IS NULL
+    ORDER BY created_at DESC
+")->fetchAll();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -1200,6 +1211,8 @@ $all_reviews = $pdo->query("SELECT id, filename, overall_score, rating_label, cr
         .badge-resume { background: #DBEAFE; color: #1D4ED8; }
         .badge-employer { background: #E0E7FF; color: #4338CA; }
         .badge-job { background: #FFEDD5; color: #C2410C; }
+        .badge-danger { background: #FEE2E2; color: #DC2626; }
+        .badge-neutral { background: #F3F4F6; color: #4B5563; }
         .badge-ai { background: #EDE9FE; color: #6D28D9; }
 
         .activity-detail-text {
@@ -1839,21 +1852,32 @@ $all_reviews = $pdo->query("SELECT id, filename, overall_score, rating_label, cr
                 <div style="padding:16px 20px; font-weight:800; font-size:15px; border-bottom:1px solid var(--border-color);">
                     All AI Resume Reviews (Exact Database Records)
                 </div>
+                <div style="padding:14px 20px 0 20px; max-width:420px;">
+                    <input type="text" id="resumeReviewSearch" placeholder="🔍 Search by filename..."
+                           oninput="filterResumeReviewTable(this.value)"
+                           style="width:100%; padding:10px 14px; border:1px solid var(--border-color); border-radius:8px; font-size:13px; font-family:inherit; box-sizing:border-box;">
+                </div>
                 <table class="data-table">
                     <thead>
                         <tr>
                             <th>Review ID</th>
                             <th>Filename</th>
+                            <th>Source</th>
                             <th>ATS Score</th>
                             <th>Rating Label</th>
                             <th>Reviewed Date</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="resumeReviewTableBody">
                         <?php foreach($all_reviews as $rev): ?>
                             <tr>
-                                <td>#<?= $rev['id'] ?></td>
+                                <td>#<?= htmlspecialchars($rev['id']) ?></td>
                                 <td style="font-weight:700;">📄 <?= htmlspecialchars($rev['filename']) ?></td>
+                                <td>
+                                    <span class="badge-pill <?= $rev['review_source'] === 'Self-Checker' ? 'badge-resume' : 'badge-employer' ?>">
+                                        <?= htmlspecialchars($rev['review_source']) ?>
+                                    </span>
+                                </td>
                                 <td>
                                     <span style="font-weight:800; font-size:13px; color:<?= $rev['overall_score'] >= 75 ? '#16A34A' : ($rev['overall_score'] >= 60 ? '#CA8A04' : '#DC2626') ?>;">
                                         <?= $rev['overall_score'] ?> / 100
@@ -1867,6 +1891,7 @@ $all_reviews = $pdo->query("SELECT id, filename, overall_score, rating_label, cr
                                 <td><?= date('M j, Y - h:i A', strtotime($rev['created_at'])) ?></td>
                             </tr>
                         <?php endforeach; ?>
+                        <tr id="resumeReviewNoResults" style="display:none;"><td colspan="6" style="text-align:center; padding:20px; color:var(--text-muted);">No resumes match your search</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -1923,6 +1948,11 @@ $all_reviews = $pdo->query("SELECT id, filename, overall_score, rating_label, cr
                 <div style="padding:16px 20px; font-weight:800; font-size:15px; border-bottom:1px solid var(--border-color);">
                     Corporate Company Entities
                 </div>
+                <div style="padding:14px 20px 0 20px; max-width:420px;">
+                    <input type="text" id="employerCompanySearch" placeholder="🔍 Search by company name, email, or SSM no..."
+                           oninput="filterCompanyTable(this.value)"
+                           style="width:100%; padding:10px 14px; border:1px solid var(--border-color); border-radius:8px; font-size:13px; font-family:inherit; box-sizing:border-box;">
+                </div>
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -1934,7 +1964,7 @@ $all_reviews = $pdo->query("SELECT id, filename, overall_score, rating_label, cr
                             <th>Joined Date</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="companyTableBody">
                         <?php foreach($all_companies as $c): ?>
                             <tr>
                                 <td>#<?= $c['id'] ?></td>
@@ -1951,6 +1981,7 @@ $all_reviews = $pdo->query("SELECT id, filename, overall_score, rating_label, cr
                                 <td><?= date('M j, Y', strtotime($c['created_at'])) ?></td>
                             </tr>
                         <?php endforeach; ?>
+                        <tr id="companyTableNoResults" style="display:none;"><td colspan="6" style="text-align:center; padding:20px; color:var(--text-muted);">No companies match your search</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -1991,9 +2022,18 @@ $all_reviews = $pdo->query("SELECT id, filename, overall_score, rating_label, cr
                                 <td><?= htmlspecialchars($jb['department'] ?: 'General') ?></td>
                                 <td><?= htmlspecialchars($jb['employment_type'] ?: 'Full-Time') ?></td>
                                 <td><?= htmlspecialchars($jb['location'] ?: 'Kuala Lumpur, Malaysia') ?></td>
+                                <?php
+                                    $jb_status = $jb['status'] ?: 'Active';
+                                    $jb_status_class = 'badge-user';
+                                    if (strtolower($jb_status) === 'deleted') {
+                                        $jb_status_class = 'badge-danger';
+                                    } elseif (strtolower($jb_status) === 'closed') {
+                                        $jb_status_class = 'badge-neutral';
+                                    }
+                                ?>
                                 <td>
-                                    <span class="badge-pill badge-user">
-                                        <?= htmlspecialchars($jb['status'] ?: 'Active') ?>
+                                    <span class="badge-pill <?= $jb_status_class ?>">
+                                        <?= htmlspecialchars($jb_status) ?>
                                     </span>
                                 </td>
                                 <td><?= date('M j, Y', strtotime($jb['created_at'])) ?></td>
@@ -2083,6 +2123,12 @@ $all_reviews = $pdo->query("SELECT id, filename, overall_score, rating_label, cr
                 <button type="button" class="ai-usage-subtab-btn" onclick="switchAiUsageSubtab('builder', this)">🧠 AI Resume Builds (<?= count($resume_builds_tokens) ?>)</button>
             </div>
 
+            <div style="margin:14px 0; max-width:420px; position:relative;">
+                <input type="text" id="aiUsageResumeSearch" placeholder="🔍 Search by resume filename..."
+                       oninput="filterAiUsageTables(this.value)"
+                       style="width:100%; padding:10px 14px; border:1px solid var(--border-color); border-radius:8px; font-size:13px; font-family:inherit; box-sizing:border-box;">
+            </div>
+
             <div id="ai-usage-subview-self" class="ai-usage-subview active">
                 <div class="data-table-container">
                     <div style="padding:16px 20px; font-weight:800; font-size:15px; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
@@ -2111,7 +2157,7 @@ $all_reviews = $pdo->query("SELECT id, filename, overall_score, rating_label, cr
                                     <?php $rt_cost = round(($rt['in_tokens'] * 0.00000035) + ($rt['out_tokens'] * 0.00000105), 4); ?>
                                     <tr>
                                         <td>#<?= $rt['id'] ?></td>
-                                        <td style="font-weight:700;">📄 <?= htmlspecialchars($rt['filename']) ?></td>
+                                        <td class="ai-usage-resume-cell" style="font-weight:700;">📄 <?= htmlspecialchars($rt['filename']) ?></td>
                                         <td><?= number_format($rt['in_tokens']) ?> tokens</td>
                                         <td><?= number_format($rt['out_tokens']) ?> tokens</td>
                                         <td>
@@ -2124,6 +2170,7 @@ $all_reviews = $pdo->query("SELECT id, filename, overall_score, rating_label, cr
                                     </tr>
                                 <?php endforeach; ?>
                             <?php endif; ?>
+                            <tr id="ai-usage-noresults-self" style="display:none;"><td colspan="7" style="text-align:center; padding:20px; color:var(--text-muted);">No resumes match your search</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -2154,7 +2201,7 @@ $all_reviews = $pdo->query("SELECT id, filename, overall_score, rating_label, cr
                                     <?php $et_cost = round(($et['in_tokens'] * 0.00000035) + ($et['out_tokens'] * 0.00000105), 4); ?>
                                     <tr>
                                         <td>#<?= htmlspecialchars($et['id']) ?></td>
-                                        <td style="font-weight:700;">📄 <?= htmlspecialchars($et['filename']) ?></td>
+                                        <td class="ai-usage-resume-cell" style="font-weight:700;">📄 <?= htmlspecialchars($et['filename']) ?></td>
                                         <td><?= number_format($et['in_tokens']) ?> tokens</td>
                                         <td><?= number_format($et['out_tokens']) ?> tokens</td>
                                         <td>
@@ -2167,6 +2214,7 @@ $all_reviews = $pdo->query("SELECT id, filename, overall_score, rating_label, cr
                                     </tr>
                                 <?php endforeach; ?>
                             <?php endif; ?>
+                            <tr id="ai-usage-noresults-employer" style="display:none;"><td colspan="7" style="text-align:center; padding:20px; color:var(--text-muted);">No resumes match your search</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -2197,7 +2245,7 @@ $all_reviews = $pdo->query("SELECT id, filename, overall_score, rating_label, cr
                                     <?php $bt_cost = round(($bt['in_tokens'] * 0.00000035) + ($bt['out_tokens'] * 0.00000105), 4); ?>
                                     <tr>
                                         <td>#<?= (int)$bt['id'] ?></td>
-                                        <td style="font-weight:700;">🧠 <?= htmlspecialchars($bt['target_title'] ?: 'Untitled') ?></td>
+                                        <td class="ai-usage-resume-cell" style="font-weight:700;">🧠 <?= htmlspecialchars($bt['target_title'] ?: 'Untitled') ?></td>
                                         <td><?= number_format($bt['in_tokens']) ?> tokens</td>
                                         <td><?= number_format($bt['out_tokens']) ?> tokens</td>
                                         <td>
@@ -2210,6 +2258,7 @@ $all_reviews = $pdo->query("SELECT id, filename, overall_score, rating_label, cr
                                     </tr>
                                 <?php endforeach; ?>
                             <?php endif; ?>
+                            <tr id="ai-usage-noresults-builder" style="display:none;"><td colspan="7" style="text-align:center; padding:20px; color:var(--text-muted);">No resumes match your search</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -2394,6 +2443,89 @@ $all_reviews = $pdo->query("SELECT id, filename, overall_score, rating_label, cr
             var target = document.getElementById('ai-usage-subview-' + key);
             if (target) target.classList.add('active');
             if (btn) btn.classList.add('active');
+        }
+
+        // Filters all 3 AI Usage tables (Self-Checker, Employer Bulk-Upload,
+        // AI Resume Builds) by resume filename at once, and auto-switches to
+        // whichever subtab actually contains a match -- otherwise an admin
+        // searching a filename that lives in the "wrong" currently-open tab
+        // would just see an empty table and assume the resume was never
+        // screened at all.
+        function filterAiUsageTables(query) {
+            query = (query || '').trim().toLowerCase();
+            var subtabKeys = ['self', 'employer', 'builder'];
+            var matchCounts = {};
+
+            subtabKeys.forEach(function(key) {
+                var container = document.getElementById('ai-usage-subview-' + key);
+                if (!container) return;
+                var rows = container.querySelectorAll('tbody tr');
+                var visibleCount = 0;
+                rows.forEach(function(row) {
+                    if (row.id === 'ai-usage-noresults-' + key) return;
+                    var cell = row.querySelector('.ai-usage-resume-cell');
+                    if (!cell) return; // e.g. the "no data logged" placeholder row
+                    var isMatch = !query || cell.textContent.toLowerCase().indexOf(query) !== -1;
+                    row.style.display = isMatch ? '' : 'none';
+                    if (isMatch) visibleCount++;
+                });
+                matchCounts[key] = visibleCount;
+
+                var noResultsRow = document.getElementById('ai-usage-noresults-' + key);
+                if (noResultsRow) {
+                    noResultsRow.style.display = (query && visibleCount === 0 && rows.length > 0) ? '' : 'none';
+                }
+            });
+
+            if (query) {
+                var activeKey = subtabKeys.find(function(key) {
+                    var el = document.getElementById('ai-usage-subview-' + key);
+                    return el && el.classList.contains('active');
+                });
+                if (activeKey && matchCounts[activeKey] === 0) {
+                    var betterKey = subtabKeys.find(function(key) { return matchCounts[key] > 0; });
+                    if (betterKey) {
+                        var betterBtn = document.querySelectorAll('.ai-usage-subtab-btn')[subtabKeys.indexOf(betterKey)];
+                        switchAiUsageSubtab(betterKey, betterBtn);
+                    }
+                }
+            }
+        }
+
+        function filterResumeReviewTable(query) {
+            query = (query || '').trim().toLowerCase();
+            var tbody = document.getElementById('resumeReviewTableBody');
+            if (!tbody) return;
+            var rows = tbody.querySelectorAll('tr');
+            var visibleCount = 0;
+            rows.forEach(function(row) {
+                if (row.id === 'resumeReviewNoResults') return;
+                var isMatch = !query || row.textContent.toLowerCase().indexOf(query) !== -1;
+                row.style.display = isMatch ? '' : 'none';
+                if (isMatch) visibleCount++;
+            });
+            var noResultsRow = document.getElementById('resumeReviewNoResults');
+            if (noResultsRow) {
+                noResultsRow.style.display = (query && visibleCount === 0) ? '' : 'none';
+            }
+        }
+
+        function filterCompanyTable(query) {
+            query = (query || '').trim().toLowerCase();
+            var tbody = document.getElementById('companyTableBody');
+            if (!tbody) return;
+            var rows = tbody.querySelectorAll('tr');
+            var visibleCount = 0;
+            rows.forEach(function(row) {
+                if (row.id === 'companyTableNoResults') return;
+                var isMatch = !query || row.textContent.toLowerCase().indexOf(query) !== -1;
+                row.style.display = isMatch ? '' : 'none';
+                if (isMatch) visibleCount++;
+            });
+            var noResultsRow = document.getElementById('companyTableNoResults');
+            if (noResultsRow) {
+                noResultsRow.style.display = (query && visibleCount === 0) ? '' : 'none';
+            }
         }
 
         function setPeriodFilter(period, btn) {

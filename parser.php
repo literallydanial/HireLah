@@ -23,20 +23,46 @@ function extract_raw_pdf_text($filepath) {
     $extracted = '';
 
     // 1. Scan for compressed or uncompressed PDF streams
-    if (preg_match_all('/stream[\r\n]+([\s\S]*?)[\r\n]+endstream/m', $content, $matches)) {
-        foreach ($matches[1] as $stream) {
+    if (preg_match_all('/stream[\r\n]+([\s\S]*?)[\r\n]+endstream/m', $content, $matches, PREG_OFFSET_CAPTURE)) {
+        foreach ($matches[1] as $match) {
+            $stream = $match[0];
+            $offset = $match[1];
+
+            // Skip streams that are not page text content: embedded photos
+            // (/Subtype /Image, or a /DCTDecode-family filter) and embedded
+            // font program binaries (FontFile/FontFile2/FontFile3, always
+            // marked with /Length1) and XMP /Metadata. This raw scanner has
+            // no real notion of PDF object types, so without this check it
+            // happily "finds" Tj/TJ-shaped byte patterns inside a resume's
+            // headshot photo or its embedded font's glyph table, bloating
+            // the extracted text with tens of thousands of characters of
+            // binary noise (seen first-hand: one resume's embedded font
+            // data alone inflated its "text" from ~4,500 to ~76,000 chars,
+            // ~20k AI tokens for a two-page resume).
+            $preceding = substr($content, max(0, $offset - 1500), min($offset, 1500));
+            if (preg_match('/\/Subtype\s*\/Image/', $preceding)
+                || preg_match('/\/Filter\s*\/(DCTDecode|JPXDecode|CCITTFaxDecode|JBIG2Decode)/', $preceding)
+                || preg_match('/\/Length1\s+\d/', $preceding)
+                || preg_match('/\/Type\s*\/Metadata/', $preceding)) {
+                continue;
+            }
+
             $uncompressed = @gzuncompress($stream);
             if ($uncompressed === false) $uncompressed = @gzinflate($stream);
             if ($uncompressed === false) $uncompressed = @zlib_decode($stream);
             if ($uncompressed === false) $uncompressed = $stream;
 
             // Look for PDF text show commands: (...) Tj, (...) ', (...) ", [(...)] TJ
-            if (preg_match_all('/(?:\((.*?)\)\s*(?:Tj|\'|\")|\[([\s\S]*?)\]\s*TJ)/s', $uncompressed, $text_matches, PREG_SET_ORDER)) {
+            // The inner (...) capture allows backslash-escaped characters
+            // (\\(, \\), \\\\, etc.) so an escaped paren inside the string,
+            // e.g. "(Hons\\)", doesn't get mistaken for the string's closing
+            // delimiter and truncate/split the text mid-word.
+            if (preg_match_all('/(?:\(((?:\\\\.|[^()])*)\)\s*(?:Tj|\'|\")|\[([\s\S]*?)\]\s*TJ)/s', $uncompressed, $text_matches, PREG_SET_ORDER)) {
                 foreach ($text_matches as $tm) {
                     if (isset($tm[1]) && $tm[1] !== '') {
                         $extracted .= decode_pdf_string($tm[1]) . ' ';
                     } elseif (!empty($tm[2])) {
-                        if (preg_match_all('/\((.*?)\)/s', $tm[2], $parts)) {
+                        if (preg_match_all('/\(((?:\\\\.|[^()])*)\)/s', $tm[2], $parts)) {
                             foreach ($parts[1] as $p) {
                                 $extracted .= decode_pdf_string($p);
                             }
@@ -70,6 +96,10 @@ function extract_raw_pdf_text($filepath) {
 // take down an entire candidate's screening.
 function sanitize_utf8_text($text) {
     if ($text === null || $text === '') return $text;
+    // Strip NUL and other C0 control bytes (never legitimate in resume
+    // text) as a safety net against any other binary-data-leaking-into-text
+    // case our stream-type filtering in extract_raw_pdf_text() doesn't catch.
+    $text = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $text);
     $text = preg_replace('/\xED[\xA0-\xBF][\x80-\xBF]/', '', $text);
     if ($text !== '' && !mb_check_encoding($text, 'UTF-8')) {
         $clean = @iconv('UTF-8', 'UTF-8//IGNORE', $text);
