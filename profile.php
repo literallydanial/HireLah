@@ -114,8 +114,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (!empty($api_key)) {
             $curr_config['api_key'] = $api_key;
-            $curr_config['ai_model'] = $model;
         }
+        // Saved regardless of whether the API key field was touched -- it's
+        // meant to be left blank to keep the existing key (per the "leave
+        // blank to keep" hint), so nesting this under the key check meant
+        // switching models without also retyping the key silently did
+        // nothing, even though the page reported success.
+        $curr_config['ai_model'] = $model;
         $curr_config['smtp_host'] = $smtp_host;
         $curr_config['smtp_user'] = $smtp_user;
         if (!empty($smtp_pass)) {
@@ -1746,6 +1751,7 @@ if ($user['role'] === 'candidate') {
                                     <option value="gemini-3.6-flash" <?= (($_SESSION['ai_model'] ?? 'gemini-3.6-flash') === 'gemini-3.6-flash') ? 'selected' : '' ?>>Gemini 3.6 Flash (Recommended)</option>
                                     <option value="gemini-3.8-flash" <?= (($_SESSION['ai_model'] ?? '') === 'gemini-3.8-flash') ? 'selected' : '' ?>>Gemini 3.8 Flash (Next Gen)</option>
                                     <option value="gemini-3.7-flash" <?= (($_SESSION['ai_model'] ?? '') === 'gemini-3.7-flash') ? 'selected' : '' ?>>Gemini 3.7 Flash</option>
+                                    <option value="gemini-3.5-flash-lite" <?= (($_SESSION['ai_model'] ?? '') === 'gemini-3.5-flash-lite') ? 'selected' : '' ?>>Gemini 3.5 Flash Lite</option>
                                     <option value="gemini-flash-latest" <?= (($_SESSION['ai_model'] ?? '') === 'gemini-flash-latest') ? 'selected' : '' ?>>Gemini Flash Latest</option>
                                 </select>
                             </div>
