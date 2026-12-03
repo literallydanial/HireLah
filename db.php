@@ -327,6 +327,46 @@ try {
         }
     }
 
+    // Auto-verify admin-generated event code schema (schema_update21)
+    try {
+        $pdo->query("SELECT 1 FROM event_codes LIMIT 1");
+    } catch (\Throwable $e) {
+        try {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `event_codes` (
+                `id` int(11) NOT NULL AUTO_INCREMENT,
+                `code` varchar(40) NOT NULL,
+                `screening_credits` int(11) NOT NULL DEFAULT 3,
+                `builder_credits` int(11) NOT NULL DEFAULT 3,
+                `is_active` tinyint(1) NOT NULL DEFAULT 1,
+                `created_by` int(11) DEFAULT NULL,
+                `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `idx_event_code_unique` (`code`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        } catch (\Throwable $migErr) {
+            error_log("event_codes table migration notice: " . $migErr->getMessage());
+        }
+    }
+
+    try {
+        $pdo->query("SELECT 1 FROM event_code_redemptions LIMIT 1");
+    } catch (\Throwable $e) {
+        try {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `event_code_redemptions` (
+                `id` int(11) NOT NULL AUTO_INCREMENT,
+                `event_code_id` int(11) NOT NULL,
+                `user_id` int(11) NOT NULL,
+                `redeemed_at` timestamp NOT NULL DEFAULT current_timestamp(),
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `idx_event_redeem_unique` (`event_code_id`, `user_id`),
+                KEY `idx_event_code` (`event_code_id`),
+                KEY `idx_user` (`user_id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        } catch (\Throwable $migErr) {
+            error_log("event_code_redemptions table migration notice: " . $migErr->getMessage());
+        }
+    }
+
 } catch (\PDOException $e) {
     error_log("Keria DB Connection Error: " . $e->getMessage());
     die("<div style='font-family:sans-serif; max-width:600px; margin:50px auto; padding:24px; border:1px solid #F87171; background:#FEF2F2; color:#991B1B; border-radius:12px; text-align:center;'>" .
