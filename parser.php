@@ -108,6 +108,19 @@ function sanitize_utf8_text($text) {
     return $text;
 }
 
+// A genuine resume's extracted text is normally a few thousand characters,
+// even for a dense 2-pager. This cap is a last-resort backstop against any
+// extraction bug -- known (the embedded-font bloat we already fixed) or
+// not yet discovered -- that causes runaway text, so a single malformed
+// upload can never balloon into a multi-million-character AI prompt.
+const MAX_RESUME_TEXT_CHARS = 20000;
+
+function cap_resume_text($text) {
+    if ($text === null || $text === '') return $text;
+    if (strlen($text) <= MAX_RESUME_TEXT_CHARS) return $text;
+    return substr($text, 0, MAX_RESUME_TEXT_CHARS);
+}
+
 function extract_text_from_pdf($filepath) {
     if (!file_exists($filepath)) {
         return "";
@@ -144,7 +157,7 @@ function extract_text_from_pdf($filepath) {
     if ($prev_memory_limit !== false) @ini_set('memory_limit', $prev_memory_limit);
     if ($prev_time_limit !== false) @set_time_limit((int)$prev_time_limit);
 
-    $text = sanitize_utf8_text($text);
+    $text = cap_resume_text(sanitize_utf8_text($text));
 
     return ($text !== null && trim($text) !== '') ? $text : "Candidate PDF Resume Uploaded.";
 }
@@ -161,7 +174,7 @@ function extract_text_from_docx($filepath) {
             if ($xml) {
                 $xml = preg_replace('/<\/w:p>/', "\n", $xml);
                 $xml = preg_replace('/<\/w:tr>/', "\n", $xml);
-                $text = sanitize_utf8_text(trim(strip_tags($xml)));
+                $text = cap_resume_text(sanitize_utf8_text(trim(strip_tags($xml))));
                 if (!empty($text)) {
                     return $text;
                 }
@@ -179,7 +192,7 @@ function extract_text_from_resume_file($filepath) {
     } elseif ($ext === 'docx') {
         return extract_text_from_docx($filepath);
     } elseif ($ext === 'txt') {
-        return sanitize_utf8_text(@file_get_contents($filepath) ?: "");
+        return cap_resume_text(sanitize_utf8_text(@file_get_contents($filepath) ?: ""));
     }
     $txt = extract_text_from_pdf($filepath);
     if (!empty(trim($txt)) && $txt !== 'Candidate PDF Resume Uploaded.') {

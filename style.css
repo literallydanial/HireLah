@@ -191,7 +191,13 @@ header {
 
 .header-inner {
   width: 100%;
-  max-width: 1300px;
+  /* Was 1300px -- too narrow for admin_dashboard.php's 7-link nav plus
+     the logo and the right-side user/logout area, which is what forced
+     nav items to shrink and wrap their own text (see nav:not(.keria-nav-
+     center) above). 1680px is the measured width those items need on
+     one line with normal breathing room; pages with fewer nav links are
+     unaffected since this is only a cap, not a fixed width. */
+  max-width: 1800px;
   margin: 0 auto;
   height: 72px;
   display: flex;
@@ -233,7 +239,7 @@ nav a {
   border: 1px solid transparent;
   border-radius: 9999px;
   color: var(--mut);
-  padding: 7px 16px;
+  padding: 7px 12px;
   text-decoration: none;
   font-size: 13.5px;
   font-weight: 500;
@@ -253,6 +259,24 @@ nav a.active {
   color: #FFFFFF !important;
   font-weight: 600;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+/* Same :not(.keria-nav-center) exclusion as the mobile rule below (the
+   homepage's own hero navbar ships its own treatment). Desktop headers
+   with many links (e.g. admin_dashboard.php's 7-link nav) otherwise let
+   each <a> shrink until its own text wraps onto a second line -- since
+   different labels wrap at different widths, the row ends up with
+   mismatched single- and double-line items instead of one even row. */
+nav:not(.keria-nav-center) {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+nav:not(.keria-nav-center)::-webkit-scrollbar {
+  display: none;
+}
+nav:not(.keria-nav-center) a {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 main {

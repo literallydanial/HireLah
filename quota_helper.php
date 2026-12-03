@@ -326,3 +326,121 @@ function refund_bonus_credit($pdo, $user_id, $type = 'screening') {
     $up->execute([$user_id]);
 }
 
+/**
+ * Admin: creates a new event code (e.g. for a career fair or webinar).
+ * Unlike a personal referral code, this is not tied to one user -- any
+ * number of different candidates can redeem it, each only once.
+ *
+ * @return array ['success' => bool, 'message' => string]
+ */
+function create_event_code($pdo, $admin_id, $code, $screening_credits = 3, $builder_credits = 3) {
+    $clean_code = strtoupper(trim((string)$code));
+    if ($clean_code === '') {
+        return ['success' => false, 'message' => 'Please enter a code name.'];
+    }
+    if (!preg_match('/^[A-Z0-9_-]{3,40}$/', $clean_code)) {
+        return ['success' => false, 'message' => 'Code may only contain letters, numbers, hyphens and underscores (3-40 characters).'];
+    }
+
+    $screening_credits = max(0, (int)$screening_credits);
+    $builder_credits = max(0, (int)$builder_credits);
+
+    $check = $pdo->prepare("SELECT id FROM event_codes WHERE code = ?");
+    $check->execute([$clean_code]);
+    if ($check->fetchColumn()) {
+        return ['success' => false, 'message' => "Event code '{$clean_code}' already exists."];
+    }
+
+    try {
+        $stmt = $pdo->prepare("INSERT INTO event_codes (code, screening_credits, builder_credits, is_active, created_by, created_at) VALUES (?, ?, ?, 1, ?, NOW())");
+        $stmt->execute([$clean_code, $screening_credits, $builder_credits, $admin_id ?: null]);
+        return ['success' => true, 'message' => "Event code '{$clean_code}' created successfully."];
+    } catch (\Throwable $e) {
+        error_log("Create event code error: " . $e->getMessage());
+        return ['success' => false, 'message' => 'Failed to create event code: ' . $e->getMessage()];
+    }
+}
+
+/**
+ * Admin: flips an event code's active/inactive status.
+ */
+function toggle_event_code($pdo, $event_code_id) {
+    $stmt = $pdo->prepare("UPDATE event_codes SET is_active = CASE WHEN is_active = 1 THEN 0 ELSE 1 END WHERE id = ?");
+    $stmt->execute([(int)$event_code_id]);
+}
+
+/**
+ * Admin: lists all event codes with their redemption counts, newest first.
+ */
+function get_all_event_codes($pdo) {
+    $stmt = $pdo->query("
+        SELECT ec.*, COUNT(ecr.id) as redemption_count
+        FROM event_codes ec
+        LEFT JOIN event_code_redemptions ecr ON ecr.event_code_id = ec.id
+        GROUP BY ec.id
+        ORDER BY ec.created_at DESC
+    ");
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+/**
+ * Redeems an admin-issued event code.
+ * Awards the code's configured screening/builder credits to the candidate.
+ * Independent of the friend-referral system -- redeeming an event code
+ * never blocks (and is never blocked by) redeeming a friend's code. A
+ * candidate can redeem a given event code only once, but can redeem
+ * multiple different event codes over time (e.g. attending several events).
+ *
+ * @return array ['success' => bool, 'message' => string]
+ */
+function redeem_event_code($pdo, $user_id, $input_code) {
+    if (!$user_id) {
+        return ['success' => false, 'message' => 'Please log in to redeem a code.'];
+    }
+
+    $clean_code = strtoupper(trim((string)$input_code));
+    if (empty($clean_code)) {
+        return ['success' => false, 'message' => 'Please enter a valid event code.'];
+    }
+
+    $find = $pdo->prepare("SELECT id, code, screening_credits, builder_credits, is_active FROM event_codes WHERE code = ?");
+    $find->execute([$clean_code]);
+    $event_code = $find->fetch(PDO::FETCH_ASSOC);
+
+    if (!$event_code) {
+        return ['success' => false, 'message' => 'Invalid event code. Please check the code and try again.'];
+    }
+    if (!$event_code['is_active']) {
+        return ['success' => false, 'message' => 'This event code is no longer active.'];
+    }
+
+    $check_already = $pdo->prepare("SELECT id FROM event_code_redemptions WHERE event_code_id = ? AND user_id = ?");
+    $check_already->execute([$event_code['id'], $user_id]);
+    if ($check_already->fetchColumn()) {
+        return ['success' => false, 'message' => 'You have already redeemed this event code.'];
+    }
+
+    try {
+        $pdo->beginTransaction();
+
+        $up = $pdo->prepare("UPDATE users SET bonus_screening_credits = bonus_screening_credits + ?, bonus_builder_credits = bonus_builder_credits + ? WHERE id = ?");
+        $up->execute([(int)$event_code['screening_credits'], (int)$event_code['builder_credits'], $user_id]);
+
+        $log = $pdo->prepare("INSERT INTO event_code_redemptions (event_code_id, user_id, redeemed_at) VALUES (?, ?, NOW())");
+        $log->execute([$event_code['id'], $user_id]);
+
+        $pdo->commit();
+
+        return [
+            'success' => true,
+            'message' => "🎉 Event code '{$event_code['code']}' redeemed! You received +{$event_code['screening_credits']} Resume Screenings and +{$event_code['builder_credits']} Resume Builder uses."
+        ];
+    } catch (\Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log("Redeem event code error: " . $e->getMessage());
+        return ['success' => false, 'message' => 'Failed to redeem event code: ' . $e->getMessage()];
+    }
+}
+

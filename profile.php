@@ -94,6 +94,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header("Location: profile.php#referral-section");
         exit;
     }
+    elseif ($action === 'redeem_event_code') {
+        if ($user['role'] !== 'candidate') {
+            $_SESSION['error'] = "Event codes are only available for candidate accounts.";
+        } else {
+            $code = trim($_POST['event_code'] ?? '');
+            $res = redeem_event_code($pdo, $user_id, $code);
+            if ($res['success']) {
+                $_SESSION['toast'] = $res['message'];
+            } else {
+                $_SESSION['error'] = $res['message'];
+            }
+        }
+        header("Location: profile.php#referral-section");
+        exit;
+    }
     elseif ($action === 'update_api_key') {
         if ($user['role'] !== 'admin') {
             $_SESSION['error'] = "Access denied. Only administrators can update these settings.";
@@ -2064,6 +2079,29 @@ if ($user['role'] === 'candidate') {
                                         * Each account can redeem one friend's code once. You can share your own code with unlimited friends.
                                     </div>
                                 <?php endif; ?>
+                            </div>
+                        </div>
+
+                        <!-- Column 3: Redeem a Keria Event Code -->
+                        <div style="background:#F9FAFB; border:1px solid #E5E7EB; border-radius:14px; padding:20px; display:flex; flex-direction:column; justify-content:space-between;">
+                            <div>
+                                <div style="font-size:13px; font-weight:800; color:#111827; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+                                    <span>🎟️</span> Redeem an Event Code
+                                </div>
+                                <p style="font-size:12.5px; color:var(--mut); margin-bottom:14px; line-height:1.4;">
+                                    Got a code from a Keria career fair, webinar, or event? Enter it below to receive bonus AI credits immediately.
+                                </p>
+
+                                <form method="POST" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                                    <input type="hidden" name="action" value="redeem_event_code">
+                                    <input type="text" name="event_code" placeholder="e.g. CAREERFAIR2026" required style="flex:1; min-width:180px; padding:11px 14px; font-size:13.5px; font-weight:700; text-transform:uppercase; letter-spacing:1px; border:1px solid #D1D5DB; border-radius:10px; background:#FFFFFF;">
+                                    <button type="submit" class="btn-primary" style="padding:11px 20px; font-size:13px; font-weight:800; border-radius:10px; width:auto; cursor:pointer;">
+                                        Redeem
+                                    </button>
+                                </form>
+                                <div style="font-size:11px; color:#9CA3AF; margin-top:8px;">
+                                    * Each event code can be redeemed once per account. Separate from your friend referral &mdash; redeeming one never affects the other.
+                                </div>
                             </div>
                         </div>
                     </div>

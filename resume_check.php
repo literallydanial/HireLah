@@ -34,8 +34,8 @@ if ($is_candidate && isset($_SESSION['user_id']) && function_exists('getCandidat
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $file = $_FILES['resume'] ?? null;
 
-    if (!$file || $file['error'] === UPLOAD_ERR_INI_SIZE || $file['error'] === UPLOAD_ERR_FORM_SIZE || ($file['size'] ?? 0) > 10 * 1024 * 1024) {
-        $error = "Uploaded file exceeds the maximum allowed size limit (10MB). Please upload a smaller PDF.";
+    if (!$file || $file['error'] === UPLOAD_ERR_INI_SIZE || $file['error'] === UPLOAD_ERR_FORM_SIZE || ($file['size'] ?? 0) > 5 * 1024 * 1024) {
+        $error = "Uploaded file exceeds the maximum allowed size limit (5MB). Please upload a smaller PDF.";
     } elseif ($file['error'] !== UPLOAD_ERR_OK) {
         $error = "Please upload a valid PDF resume file.";
     } else {
@@ -1252,8 +1252,9 @@ function score_badge_class($score) {
                             </div>
                         <?php endif; ?>
 
+                        <?php $quota_blocked = $is_logged_in && !$screening_quota['can_submit']; ?>
                         <form method="POST" enctype="multipart/form-data" id="checkForm">
-                            <div class="keria-dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+                            <div class="keria-dropzone" id="dropzone" onclick="handleDropzoneClick()" style="<?= $quota_blocked ? 'opacity:0.55; cursor:not-allowed;' : '' ?>">
                                 <div class="dropzone-icon-circle">
                                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -1264,14 +1265,14 @@ function score_badge_class($score) {
                                 </div>
                                 <div class="dropzone-heading">Select Your Resume (PDF only)</div>
                                 <div class="dropzone-note">Your resume is processed for feedback only &mdash; PII is stripped before AI review.</div>
-                                
+
                                 <div>
-                                    <button type="button" class="btn-browse-action" onclick="event.stopPropagation(); document.getElementById('fileInput').click();">
+                                    <button type="button" class="btn-browse-action" onclick="event.stopPropagation(); handleDropzoneClick();" <?= $quota_blocked ? 'disabled' : '' ?> style="<?= $quota_blocked ? 'opacity:0.6; cursor:not-allowed;' : '' ?>">
                                         <span>📁</span> Browse Files
                                     </button>
                                 </div>
 
-                                <input type="file" name="resume" id="fileInput" accept=".pdf" required style="display:none" onchange="handleFileSelect(this)">
+                                <input type="file" name="resume" id="fileInput" accept=".pdf" required style="display:none" onchange="handleFileSelect(this)" <?= $quota_blocked ? 'disabled' : '' ?>>
                             </div>
 
                             <!-- Selected File Preview -->
@@ -1378,6 +1379,21 @@ function score_badge_class($score) {
             document.getElementById('submitBtn').disabled = true;
         }
 
+        // Quota gate: once a candidate has used all 3 free weekly screenings
+        // (and has no bonus referral credits left), block file selection
+        // entirely -- clicking Browse Files / the dropzone / dragging a file
+        // in all funnel through here instead of silently letting them pick
+        // a file only to get turned away at submit.
+        const screeningQuotaBlocked = <?= json_encode($quota_blocked) ?>;
+
+        function handleDropzoneClick() {
+            if (screeningQuotaBlocked) {
+                alert("You have used all 3 free Resume Screenings for this week.\n\nShare your referral code in your profile with a friend to get +3 extra submissions immediately!");
+                return;
+            }
+            document.getElementById('fileInput').click();
+        }
+
         // Drag & Drop
         const dropzone = document.getElementById('dropzone');
         if (dropzone) {
@@ -1385,7 +1401,7 @@ function score_badge_class($score) {
                 dropzone.addEventListener(eventName, (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    dropzone.classList.add('dragover');
+                    if (!screeningQuotaBlocked) dropzone.classList.add('dragover');
                 }, false);
             });
 
@@ -1398,6 +1414,10 @@ function score_badge_class($score) {
             });
 
             dropzone.addEventListener('drop', (e) => {
+                if (screeningQuotaBlocked) {
+                    alert("You have used all 3 free Resume Screenings for this week.\n\nShare your referral code in your profile with a friend to get +3 extra submissions immediately!");
+                    return;
+                }
                 const dt = e.dataTransfer;
                 const files = dt.files;
                 if (files && files.length > 0) {

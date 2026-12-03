@@ -6,6 +6,7 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once 'db.php';
 require_once 'auth.php';
 require_once 'config_manager.php';
+require_once 'quota_helper.php';
 
 // Access Control: Only 'management' or 'admin' accounts can view this dashboard
 if (!isset($_SESSION['user_id']) || !in_array($_SESSION['user_role'] ?? '', ['management', 'admin'], true)) {
@@ -18,6 +19,31 @@ $current_user_name = $_SESSION['user_name'] ?? 'Executive Management';
 $current_user_role = $_SESSION['user_role'] ?? 'management';
 $app_config = load_app_config();
 $configured_ai_model = $app_config['ai_model'] ?? 'gemini-3.6-flash';
+
+// Handle Event Code POST actions (create / toggle active state)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    $mgmt_action = $_POST['action'];
+
+    if ($mgmt_action === 'create_event_code') {
+        $res = create_event_code(
+            $pdo,
+            $_SESSION['user_id'],
+            $_POST['code'] ?? '',
+            $_POST['screening_credits'] ?? 3,
+            $_POST['builder_credits'] ?? 3
+        );
+        $_SESSION[$res['success'] ? 'toast' : 'error'] = $res['message'];
+        header("Location: management_dashboard.php#event-codes-view");
+        exit;
+    }
+
+    if ($mgmt_action === 'toggle_event_code') {
+        toggle_event_code($pdo, (int)($_POST['event_code_id'] ?? 0));
+        $_SESSION['toast'] = "Event code status updated.";
+        header("Location: management_dashboard.php#event-codes-view");
+        exit;
+    }
+}
 
 // Handle CSV Export
 if (isset($_GET['action']) && $_GET['action'] === 'export_csv') {
@@ -563,6 +589,8 @@ $all_reviews = $pdo->query("
     SELECT id, filename, overall_score, relevance_label as rating_label, created_at, 'Employer Upload' as review_source FROM candidates WHERE screened = 1 AND user_id IS NULL
     ORDER BY created_at DESC
 ")->fetchAll();
+
+$all_event_codes = get_all_event_codes($pdo);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -1388,6 +1416,10 @@ $all_reviews = $pdo->query("
                 <span class="nav-icon">🤖</span>
                 <span>AI Usage</span>
             </button>
+            <button type="button" class="nav-item" onclick="switchMgmtTab('event-codes-view', this)">
+                <span class="nav-icon">🎟️</span>
+                <span>Event Codes</span>
+            </button>
             <button type="button" class="nav-item" onclick="switchMgmtTab('reports-view', this)">
                 <span class="nav-icon">📊</span>
                 <span>Reports</span>
@@ -1425,6 +1457,24 @@ $all_reviews = $pdo->query("
     <!-- MAIN CONTENT AREA                                    -->
     <!-- ==================================================== -->
     <main class="mgmt-main">
+
+        <?php if (isset($_SESSION['toast'])): ?>
+            <div class="toast-notification" style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:14px; padding:14px 20px; margin-bottom:24px; color:#065F46; font-size:13.5px; font-weight:600; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 10px rgba(0,0,0,0.02);">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <span style="font-size:16px;">🌿</span>
+                    <span><?= htmlspecialchars($_SESSION['toast']) ?></span>
+                </div>
+                <button type="button" onclick="this.parentElement.remove()" style="background:none; border:none; color:#065F46; font-size:16px; cursor:pointer;">✕</button>
+                <?php unset($_SESSION['toast']); ?>
+            </div>
+        <?php endif; ?>
+        <?php if (isset($_SESSION['error'])): ?>
+            <div style="background:#FEF2F2; border:1px solid #FECACA; border-radius:14px; padding:14px 20px; margin-bottom:24px; color:#991B1B; font-size:13.5px; font-weight:600; display:flex; align-items:center; gap:10px; box-shadow:0 2px 10px rgba(0,0,0,0.02);">
+                <span style="font-size:16px;">⚠️</span>
+                <span><?= htmlspecialchars($_SESSION['error']) ?></span>
+                <?php unset($_SESSION['error']); ?>
+            </div>
+        <?php endif; ?>
 
         <!-- ------------------------------------------------ -->
         <!-- VIEW 1: EXECUTIVE DASHBOARD                       -->
@@ -2262,6 +2312,90 @@ $all_reviews = $pdo->query("
                         </tbody>
                     </table>
                 </div>
+            </div>
+        </div>
+
+        <!-- ------------------------------------------------ -->
+        <!-- VIEW: EVENT CODES                                -->
+        <!-- ------------------------------------------------ -->
+        <div id="event-codes-view" class="mgmt-tab-view">
+            <header class="mgmt-header">
+                <div class="mgmt-title-group">
+                    <h1>Event Codes</h1>
+                    <p>Create a code for a career fair, webinar, or other event. Anyone with the code can redeem it once for bonus AI credits &mdash; independent of the peer referral system.</p>
+                </div>
+            </header>
+
+            <div class="data-table-container" style="margin-bottom:20px;">
+                <div style="padding:16px 20px; font-weight:800; font-size:15px; border-bottom:1px solid var(--border-color);">
+                    Create New Event Code
+                </div>
+                <form method="POST" style="padding:20px; display:flex; gap:14px; align-items:flex-end; flex-wrap:wrap;">
+                    <input type="hidden" name="action" value="create_event_code">
+                    <div>
+                        <label style="display:block; font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">Event Code Name</label>
+                        <input type="text" name="code" placeholder="e.g. CAREERFAIR2026" required style="padding:10px 14px; font-size:13.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; border:1px solid var(--border-color); border-radius:8px; min-width:220px;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">Screening Credits</label>
+                        <input type="number" name="screening_credits" value="3" min="0" max="999" required style="padding:10px 14px; font-size:13.5px; font-weight:700; border:1px solid var(--border-color); border-radius:8px; width:110px;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">Builder Credits</label>
+                        <input type="number" name="builder_credits" value="3" min="0" max="999" required style="padding:10px 14px; font-size:13.5px; font-weight:700; border:1px solid var(--border-color); border-radius:8px; width:110px;">
+                    </div>
+                    <button type="submit" class="btn-primary" style="padding:11px 22px; font-size:13px; font-weight:800; border-radius:8px; width:auto; cursor:pointer;">
+                        ➕ Create Code
+                    </button>
+                </form>
+            </div>
+
+            <div class="data-table-container">
+                <div style="padding:16px 20px; font-weight:800; font-size:15px; border-bottom:1px solid var(--border-color);">
+                    All Event Codes (<?= count($all_event_codes) ?>)
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Screening Credits</th>
+                            <th>Builder Credits</th>
+                            <th>Redemptions</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($all_event_codes)): ?>
+                            <tr><td colspan="7" style="text-align:center; padding:20px; color:var(--text-muted);">No event codes created yet</td></tr>
+                        <?php else: ?>
+                            <?php foreach ($all_event_codes as $ec): ?>
+                                <tr>
+                                    <td style="font-weight:700; font-family:monospace; letter-spacing:0.5px;"><?= htmlspecialchars($ec['code']) ?></td>
+                                    <td>+<?= (int)$ec['screening_credits'] ?></td>
+                                    <td>+<?= (int)$ec['builder_credits'] ?></td>
+                                    <td><?= (int)$ec['redemption_count'] ?></td>
+                                    <td>
+                                        <span class="badge-pill <?= $ec['is_active'] ? 'badge-user' : 'badge-neutral' ?>">
+                                            <?= $ec['is_active'] ? 'Active' : 'Inactive' ?>
+                                        </span>
+                                    </td>
+                                    <td><?= date('M j, Y - h:i A', strtotime($ec['created_at'])) ?></td>
+                                    <td>
+                                        <form method="POST" style="display:inline;">
+                                            <input type="hidden" name="action" value="toggle_event_code">
+                                            <input type="hidden" name="event_code_id" value="<?= (int)$ec['id'] ?>">
+                                            <button type="submit" style="padding:6px 14px; font-size:12px; font-weight:700; border-radius:6px; border:1px solid var(--border-color); background:#FFFFFF; cursor:pointer;">
+                                                <?= $ec['is_active'] ? 'Deactivate' : 'Activate' ?>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
             </div>
         </div>
 
