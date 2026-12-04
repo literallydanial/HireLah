@@ -1391,7 +1391,7 @@ $all_event_codes = get_all_event_codes($pdo);
             <span class="brand-badge">MGMT</span>
         </a>
 
-        <nav class="nav-menu">
+        <nav class="nav-menu admin-nav">
             <button type="button" class="nav-item active" onclick="switchMgmtTab('dashboard-view', this)">
                 <span class="nav-icon">🏠</span>
                 <span>Dashboard</span>

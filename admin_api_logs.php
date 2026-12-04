@@ -144,7 +144,7 @@ $busiest_source = !empty($by_source) ? $by_source[0]['source'] : null;
                 <div class="logo-box"><img src="logo/logo.png?v=<?php echo @filemtime(__DIR__.'/logo/logo.png'); ?>" alt="Keria Logo" style="width:36px; height:36px; max-width:36px; max-height:36px; object-fit:contain;"></div>
             </div>
 
-            <nav style="display:flex; gap:4px; margin-left:24px">
+            <nav class="admin-nav" style="display:flex; gap:4px; margin-left:24px">
                 <a href="admin_dashboard.php">🛡️ Admin Control Panel</a>
                 <a href="management_dashboard.php" target="_blank" style="color:#2D6A4F; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
                     📊 Management Dashboard

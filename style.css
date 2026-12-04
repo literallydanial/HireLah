@@ -267,17 +267,14 @@ nav a.active {
    each <a> shrink until its own text wraps onto a second line -- since
    different labels wrap at different widths, the row ends up with
    mismatched single- and double-line items instead of one even row. */
-/* Base, CSS-only fallback (must work even if theme.js hasn't loaded/run
-   yet -- e.g. a browser with an old cached theme.js, since unlike
-   style.css it isn't cache-busted by file-modified-time). Without this,
-   min-width:0 lets nav shrink but its non-shrinking <a> children have
-   nowhere to go and visually spill out, overlapping the next element --
-   worse than doing nothing. overflow-x:auto makes it scroll instead. */
+/* General baseline for every page's shared header nav (candidate, employer,
+   university, etc.) -- unchanged from before the admin "More" menu work:
+   just scrolls sideways, hidden scrollbar, no wrap. The fancier overflow
+   handling below is scoped to nav.admin-nav only (see those rules) so
+   non-admin pages are never affected by it. */
 nav:not(.keria-nav-center) {
-  position: relative;
   overflow-x: auto;
   scrollbar-width: none;
-  min-width: 0;
 }
 nav:not(.keria-nav-center)::-webkit-scrollbar {
   display: none;
@@ -287,6 +284,18 @@ nav:not(.keria-nav-center) a {
   flex-shrink: 0;
 }
 
+/* Everything below is deliberately scoped to nav.admin-nav, not the
+   general nav:not(.keria-nav-center) selector above -- this "More" menu
+   feature is for the admin/management header specifically (the one with
+   7-8 links), added explicitly in admin_dashboard.php, management_
+   dashboard.php, admin_resumes.php, admin_logs.php and admin_api_logs.php
+   only. Candidate/employer/university pages keep the plain scroll
+   behavior above, untouched. */
+nav.admin-nav {
+  position: relative;
+  min-width: 0;
+}
+
 /* Once theme.js runs, it wraps the original <a> links in this inner
    track and marks nav .nav-links-wrapped -- nav itself switches back to
    overflow:visible so the "More" dropdown below (a child of nav, sibling
@@ -294,10 +303,10 @@ nav:not(.keria-nav-center) a {
    scroll/shrink duty nav had above. In practice the track rarely needs to
    actually scroll once theme.js is moving overflow items into the
    dropdown instead, but it's kept as a second safety net. */
-nav:not(.keria-nav-center).nav-links-wrapped {
+nav.admin-nav.nav-links-wrapped {
   overflow: visible;
 }
-nav:not(.keria-nav-center) .nav-links-track {
+nav.admin-nav .nav-links-track {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -306,7 +315,7 @@ nav:not(.keria-nav-center) .nav-links-track {
   min-width: 0;
   flex: 1 1 auto;
 }
-nav:not(.keria-nav-center) .nav-links-track::-webkit-scrollbar {
+nav.admin-nav .nav-links-track::-webkit-scrollbar {
   display: none;
 }
 
@@ -316,7 +325,7 @@ nav:not(.keria-nav-center) .nav-links-track::-webkit-scrollbar {
    moved out of the nav and into this dropdown instead, behind a clearly
    labeled button. Scales automatically as more nav links get added over
    time: whatever doesn't fit just falls into the menu. */
-nav:not(.keria-nav-center) .nav-more-btn {
+nav.admin-nav .nav-more-btn {
   flex-shrink: 0;
   display: none;
   align-items: center;
@@ -331,13 +340,13 @@ nav:not(.keria-nav-center) .nav-more-btn {
   cursor: pointer;
   white-space: nowrap;
 }
-nav:not(.keria-nav-center) .nav-more-btn.has-overflow {
+nav.admin-nav .nav-more-btn.has-overflow {
   display: inline-flex;
 }
 /* Small dot so an admin can tell the page they're currently on is one of
    the links hidden inside "More", instead of the nav looking like nothing
    is active. */
-nav:not(.keria-nav-center) .nav-more-btn.has-active-child::after {
+nav.admin-nav .nav-more-btn.has-active-child::after {
   content: "";
   width: 6px;
   height: 6px;
@@ -345,7 +354,7 @@ nav:not(.keria-nav-center) .nav-more-btn.has-active-child::after {
   background: var(--acc, #2D6A4F);
   margin-left: 2px;
 }
-nav:not(.keria-nav-center) .nav-more-dropdown {
+nav.admin-nav .nav-more-dropdown {
   display: none;
   position: absolute;
   top: calc(100% + 8px);
@@ -361,10 +370,10 @@ nav:not(.keria-nav-center) .nav-more-dropdown {
   flex-direction: column;
   gap: 2px;
 }
-nav:not(.keria-nav-center) .nav-more-dropdown.open {
+nav.admin-nav .nav-more-dropdown.open {
   display: flex;
 }
-nav:not(.keria-nav-center) .nav-more-dropdown a {
+nav.admin-nav .nav-more-dropdown a {
   width: 100%;
   box-sizing: border-box;
 }

@@ -118,16 +118,19 @@ function hideAiLoading() {
 // --------------------------------------------------------------------------
 // 3. Header Nav Overflow "More" Menu
 // --------------------------------------------------------------------------
-// When a page's top nav has more links than fit on one line (e.g. the admin
-// header keeps growing new sections every few weeks), whichever links don't
-// fit get moved into a "More ▾" dropdown instead of silently scrolling off
-// to the side -- a labeled button is something any admin immediately
-// understands, unlike an unlabeled scroll affordance. Injected here (not in
-// each PHP page's markup) because the header markup is duplicated across
-// ~28 files; this one spot covers all of them. Below the 840px breakpoint,
-// style.css already gives the nav its own horizontal-swipe mobile treatment
-// (a normal, well-understood touch gesture there), so this is skipped
-// entirely on narrow/mobile widths to avoid the two fighting each other.
+// Admin/management header only (nav.admin-nav -- see admin_dashboard.php,
+// management_dashboard.php, admin_resumes.php, admin_logs.php,
+// admin_api_logs.php), since that's the one nav with 7-8 links that can
+// run out of room as more admin sections get added. Candidate/employer/
+// university pages deliberately don't get this class and keep the plain
+// scroll-sideways nav behavior instead (see the base nav:not(.keria-nav-
+// center) rule in style.css) -- this menu is not meant to apply there.
+// Whichever links don't fit get moved into a "More ▾" dropdown instead of
+// silently scrolling off to the side -- a labeled button is something any
+// admin immediately understands, unlike an unlabeled scroll affordance.
+// Below the 840px breakpoint, style.css already gives the nav its own
+// horizontal-swipe mobile treatment (a normal, well-understood touch
+// gesture there), so this is skipped entirely on narrow/mobile widths.
 const NAV_OVERFLOW_BREAKPOINT = 840;
 const navOriginalLinks = new WeakMap();
 
@@ -196,7 +199,7 @@ function unwrapNavTrack(navEl) {
 }
 
 function initNavOverflowMenu() {
-    document.querySelectorAll("nav:not(.keria-nav-center)").forEach((navEl) => {
+    document.querySelectorAll("nav.admin-nav").forEach((navEl) => {
         const links = getNavLinkGroups(navEl);
         if (links.length === 0) return;
 
