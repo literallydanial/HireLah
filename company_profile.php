@@ -649,6 +649,6 @@ $page_title = htmlspecialchars($comp_name) . " — Employer Company Profile | Ke
         <p style="margin:0;">&copy; <?= date('Y') ?> Keria &bull; Connecting talent with verified Malaysian employers.</p>
     </footer>
 
-    <script src="theme.js"></script>
+    <script src="theme.js?v=<?php echo @filemtime(__DIR__.'/theme.js'); ?>"></script>
 </body>
 </html>

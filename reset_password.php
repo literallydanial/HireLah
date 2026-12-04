@@ -285,6 +285,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $valid_token && $user) {
         if (pwd) pwd.type = pwd.type === 'password' ? 'text' : 'password';
     }
 </script>
-<script src="theme.js"></script>
+<script src="theme.js?v=<?php echo @filemtime(__DIR__.'/theme.js'); ?>"></script>
 </body>
 </html>

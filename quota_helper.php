@@ -384,6 +384,22 @@ function get_all_event_codes($pdo) {
 }
 
 /**
+ * Admin: lists everyone who has redeemed a specific event code (name, email,
+ * when), newest first. Used to expand a code's row and see who claimed it.
+ */
+function get_event_code_redemptions($pdo, $event_code_id) {
+    $stmt = $pdo->prepare("
+        SELECT u.name, u.email, ecr.redeemed_at
+        FROM event_code_redemptions ecr
+        JOIN users u ON u.id = ecr.user_id
+        WHERE ecr.event_code_id = ?
+        ORDER BY ecr.redeemed_at DESC
+    ");
+    $stmt->execute([(int)$event_code_id]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+/**
  * Redeems an admin-issued event code.
  * Awards the code's configured screening/builder credits to the candidate.
  * Independent of the friend-referral system -- redeeming an event code

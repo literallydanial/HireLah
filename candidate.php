@@ -1273,5 +1273,5 @@ window.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') closeInterviewModal();
 });
 </script>
-<script src="theme.js"></script></body>
+<script src="theme.js?v=<?php echo @filemtime(__DIR__.'/theme.js'); ?>"></script></body>
 </html>

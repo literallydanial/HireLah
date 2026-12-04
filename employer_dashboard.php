@@ -692,5 +692,5 @@ foreach ($jobs as $j) {
         }).catch(err => console.error(err));
     }
     </script>
-<script src="theme.js"></script></body>
+<script src="theme.js?v=<?php echo @filemtime(__DIR__.'/theme.js'); ?>"></script></body>
 </html>

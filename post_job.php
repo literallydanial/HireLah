@@ -160,5 +160,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <button type="submit" class="btn-primary">Publish Job Posting &rarr;</button>
         </form>
     </div>
-<script src="theme.js"></script></body>
+<script src="theme.js?v=<?php echo @filemtime(__DIR__.'/theme.js'); ?>"></script></body>
 </html>

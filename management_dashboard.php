@@ -2351,10 +2351,11 @@ $all_event_codes = get_all_event_codes($pdo);
             </div>
 
             <div class="data-table-container">
-                <div style="padding:16px 20px; font-weight:800; font-size:15px; border-bottom:1px solid var(--border-color);">
-                    All Event Codes (<?= count($all_event_codes) ?>)
+                <div style="padding:16px 20px; font-weight:800; font-size:15px; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center;">
+                    <span>All Event Codes (<?= count($all_event_codes) ?>)</span>
+                    <input type="text" id="eventCodesSearch" placeholder="Search by code..." onkeyup="filterEventCodes(this.value)" style="padding:6px 14px; font-size:12px; border:1px solid var(--border-color); border-radius:8px; width:260px;">
                 </div>
-                <table class="data-table">
+                <table class="data-table" id="eventCodesTable">
                     <thead>
                         <tr>
                             <th>Code</th>
@@ -2370,12 +2371,22 @@ $all_event_codes = get_all_event_codes($pdo);
                         <?php if (empty($all_event_codes)): ?>
                             <tr><td colspan="7" style="text-align:center; padding:20px; color:var(--text-muted);">No event codes created yet</td></tr>
                         <?php else: ?>
-                            <?php foreach ($all_event_codes as $ec): ?>
-                                <tr>
+                            <?php foreach ($all_event_codes as $ec):
+                                $ec_redemptions = ((int)$ec['redemption_count'] > 0) ? get_event_code_redemptions($pdo, $ec['id']) : [];
+                            ?>
+                                <tr class="event-code-row">
                                     <td style="font-weight:700; font-family:monospace; letter-spacing:0.5px;"><?= htmlspecialchars($ec['code']) ?></td>
                                     <td>+<?= (int)$ec['screening_credits'] ?></td>
                                     <td>+<?= (int)$ec['builder_credits'] ?></td>
-                                    <td><?= (int)$ec['redemption_count'] ?></td>
+                                    <td>
+                                        <?php if ((int)$ec['redemption_count'] > 0): ?>
+                                            <button type="button" onclick="toggleEventRedemptions(<?= (int)$ec['id'] ?>)" style="background:none; border:none; padding:0; font-weight:700; color:#2563EB; cursor:pointer; text-decoration:underline;">
+                                                <?= (int)$ec['redemption_count'] ?> &#9662;
+                                            </button>
+                                        <?php else: ?>
+                                            0
+                                        <?php endif; ?>
+                                    </td>
                                     <td>
                                         <span class="badge-pill <?= $ec['is_active'] ? 'badge-user' : 'badge-neutral' ?>">
                                             <?= $ec['is_active'] ? 'Active' : 'Inactive' ?>
@@ -2392,6 +2403,28 @@ $all_event_codes = get_all_event_codes($pdo);
                                         </form>
                                     </td>
                                 </tr>
+                                <?php if (!empty($ec_redemptions)): ?>
+                                    <tr id="redemptions-row-<?= (int)$ec['id'] ?>" style="display:none;">
+                                        <td colspan="7" style="background:#F9FAFB; padding:14px 20px;">
+                                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                                                <div style="font-size:11.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">
+                                                    Redeemed by (<?= count($ec_redemptions) ?>)
+                                                </div>
+                                                <input type="text" placeholder="Search candidate by name or email..." onkeyup="filterEventRedemptions(this.value, <?= (int)$ec['id'] ?>)" style="padding:5px 12px; font-size:11.5px; border:1px solid var(--border-color); border-radius:8px; width:220px;">
+                                            </div>
+                                            <table id="redemption-table-<?= (int)$ec['id'] ?>" style="width:100%; border-collapse:collapse;">
+                                                <?php $r_num = 1; foreach ($ec_redemptions as $r): ?>
+                                                    <tr>
+                                                        <td style="padding:5px 0; font-size:13px; color:var(--text-muted); width:28px;"><?= $r_num++ ?>.</td>
+                                                        <td style="padding:5px 0; font-size:13px; font-weight:700;"><?= htmlspecialchars($r['name'] ?? '(no name)') ?></td>
+                                                        <td style="padding:5px 0; font-size:13px; color:var(--text-muted);"><?= htmlspecialchars($r['email'] ?? '') ?></td>
+                                                        <td style="padding:5px 0; font-size:12.5px; color:var(--text-muted); text-align:right;"><?= date('M j, Y - h:i A', strtotime($r['redeemed_at'])) ?></td>
+                                                    </tr>
+                                                <?php endforeach; ?>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
                             <?php endforeach; ?>
                         <?php endif; ?>
                     </tbody>
@@ -2533,6 +2566,13 @@ $all_event_codes = get_all_event_codes($pdo);
     <!-- CHART.JS SCRIPTS & INTERACTIVITY                     -->
     <!-- ==================================================== -->
     <script>
+        function toggleEventRedemptions(eventCodeId) {
+            var row = document.getElementById('redemptions-row-' + eventCodeId);
+            if (row) {
+                row.style.display = (row.style.display === 'none') ? '' : 'none';
+            }
+        }
+
         function switchMgmtTab(tabId, btn) {
             document.querySelectorAll('.mgmt-tab-view').forEach(function(el) {
                 el.classList.remove('active');
@@ -2678,6 +2718,30 @@ $all_event_codes = get_all_event_codes($pdo);
             rows.forEach(function(r) {
                 var text = r.textContent.toLowerCase();
                 r.style.display = (!q || text.indexOf(q) > -1) ? '' : 'none';
+            });
+        }
+
+        function filterEventRedemptions(query, eventCodeId) {
+            var q = query.toLowerCase().trim();
+            var rows = document.querySelectorAll('#redemption-table-' + eventCodeId + ' tr');
+            rows.forEach(function(r) {
+                r.style.display = (!q || r.textContent.toLowerCase().indexOf(q) > -1) ? '' : 'none';
+            });
+        }
+
+        function filterEventCodes(query) {
+            var q = query.toLowerCase().trim();
+            var rows = document.querySelectorAll('#eventCodesTable tbody tr.event-code-row');
+            rows.forEach(function(r) {
+                var match = !q || r.textContent.toLowerCase().indexOf(q) > -1;
+                r.style.display = match ? '' : 'none';
+                // Collapse (and hide if filtered out) this code's redemption
+                // detail row too, so a hidden code never leaves an orphaned
+                // "Redeemed by" list visible underneath it.
+                var detailRow = r.nextElementSibling;
+                if (detailRow && detailRow.id && detailRow.id.indexOf('redemptions-row-') === 0) {
+                    detailRow.style.display = 'none';
+                }
             });
         }
 

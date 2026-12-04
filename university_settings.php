@@ -1106,6 +1106,6 @@ if ($uni_link_id) {
         <option value="<?= htmlspecialchars($u['name']) ?>"><?= htmlspecialchars($u['name']) ?> (<?= ucfirst($u['type']) ?>)</option>
     <?php endforeach; ?>
 </datalist>
-<script src="theme.js"></script>
+<script src="theme.js?v=<?php echo @filemtime(__DIR__.'/theme.js'); ?>"></script>
 </body>
 </html>

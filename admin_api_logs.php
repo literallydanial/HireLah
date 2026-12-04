@@ -284,6 +284,6 @@ $busiest_source = !empty($by_source) ? $by_source[0]['source'] : null;
         <?php endif; ?>
     </main>
 
-    <script src="theme.js"></script>
+    <script src="theme.js?v=<?php echo @filemtime(__DIR__.'/theme.js'); ?>"></script>
 </body>
 </html>

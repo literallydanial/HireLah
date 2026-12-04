@@ -194,7 +194,7 @@ header {
   /* Was 1300px -- too narrow for admin_dashboard.php's 7-link nav plus
      the logo and the right-side user/logout area, which is what forced
      nav items to shrink and wrap their own text (see nav:not(.keria-nav-
-     center) above). 1680px is the measured width those items need on
+     center) above). 1800px is the measured width those items need on
      one line with normal breathing room; pages with fewer nav links are
      unaffected since this is only a cap, not a fixed width. */
   max-width: 1800px;
@@ -267,9 +267,17 @@ nav a.active {
    each <a> shrink until its own text wraps onto a second line -- since
    different labels wrap at different widths, the row ends up with
    mismatched single- and double-line items instead of one even row. */
+/* Base, CSS-only fallback (must work even if theme.js hasn't loaded/run
+   yet -- e.g. a browser with an old cached theme.js, since unlike
+   style.css it isn't cache-busted by file-modified-time). Without this,
+   min-width:0 lets nav shrink but its non-shrinking <a> children have
+   nowhere to go and visually spill out, overlapping the next element --
+   worse than doing nothing. overflow-x:auto makes it scroll instead. */
 nav:not(.keria-nav-center) {
+  position: relative;
   overflow-x: auto;
   scrollbar-width: none;
+  min-width: 0;
 }
 nav:not(.keria-nav-center)::-webkit-scrollbar {
   display: none;
@@ -277,6 +285,88 @@ nav:not(.keria-nav-center)::-webkit-scrollbar {
 nav:not(.keria-nav-center) a {
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+/* Once theme.js runs, it wraps the original <a> links in this inner
+   track and marks nav .nav-links-wrapped -- nav itself switches back to
+   overflow:visible so the "More" dropdown below (a child of nav, sibling
+   of this track) never gets clipped, while the track takes over the
+   scroll/shrink duty nav had above. In practice the track rarely needs to
+   actually scroll once theme.js is moving overflow items into the
+   dropdown instead, but it's kept as a second safety net. */
+nav:not(.keria-nav-center).nav-links-wrapped {
+  overflow: visible;
+}
+nav:not(.keria-nav-center) .nav-links-track {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+nav:not(.keria-nav-center) .nav-links-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* "More" overflow menu injected by theme.js (see initNavOverflowMenu()).
+   Rather than letting extra nav links scroll off sideways (undiscoverable --
+   nothing told you they were there), items that don't fit on one line are
+   moved out of the nav and into this dropdown instead, behind a clearly
+   labeled button. Scales automatically as more nav links get added over
+   time: whatever doesn't fit just falls into the menu. */
+nav:not(.keria-nav-center) .nav-more-btn {
+  flex-shrink: 0;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--txt);
+  background: transparent;
+  border: 1px solid var(--bdr);
+  border-radius: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+nav:not(.keria-nav-center) .nav-more-btn.has-overflow {
+  display: inline-flex;
+}
+/* Small dot so an admin can tell the page they're currently on is one of
+   the links hidden inside "More", instead of the nav looking like nothing
+   is active. */
+nav:not(.keria-nav-center) .nav-more-btn.has-active-child::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--acc, #2D6A4F);
+  margin-left: 2px;
+}
+nav:not(.keria-nav-center) .nav-more-dropdown {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 220px;
+  background: var(--surf);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--bdr);
+  border-radius: 12px;
+  box-shadow: var(--shadow-md);
+  padding: 8px;
+  flex-direction: column;
+  gap: 2px;
+}
+nav:not(.keria-nav-center) .nav-more-dropdown.open {
+  display: flex;
+}
+nav:not(.keria-nav-center) .nav-more-dropdown a {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 main {

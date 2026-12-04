@@ -1755,6 +1755,6 @@ if ($stats_student_count < 100) $stats_student_count = 2840;
             }
         }
     </script>
-    <script src="theme.js"></script>
+    <script src="theme.js?v=<?php echo @filemtime(__DIR__.'/theme.js'); ?>"></script>
 </body>
 </html>

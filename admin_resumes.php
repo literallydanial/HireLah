@@ -999,6 +999,6 @@ $count_total = count($all_resumes);
             if (e.key === 'Escape') closePdfModal();
         });
     </script>
-    <script src="theme.js"></script>
+    <script src="theme.js?v=<?php echo @filemtime(__DIR__.'/theme.js'); ?>"></script>
 </body>
 </html>

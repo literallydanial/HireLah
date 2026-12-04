@@ -717,7 +717,8 @@ function generate_fallback_resume_document($input) {
         $education[] = [
             'degree' => $edu['degree'] ?? '',
             'school' => $edu['school'] ?? '',
-            'year' => $edu['year'] ?? ''
+            'year' => $edu['year'] ?? '',
+            'cgpa' => $edu['cgpa'] ?? ''
         ];
     }
 
@@ -779,7 +780,7 @@ Output strictly a JSON object, no text outside the JSON:
         }
     ],
     "education": [
-        {"degree": "as given", "school": "as given", "year": "as given"}
+        {"degree": "as given", "school": "as given", "year": "as given", "cgpa": "as given, or empty string if not provided"}
     ],
     "skills": ["cleaned up skill", "..."],
     "achievements": ["cleaned up certification/award/achievement/language from extra_notes, one per entry", "..."]

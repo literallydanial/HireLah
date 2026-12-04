@@ -110,6 +110,6 @@ if (empty($token)) {
         <?php endif; ?>
     </div>
 
-    <script src="theme.js"></script>
+    <script src="theme.js?v=<?php echo @filemtime(__DIR__.'/theme.js'); ?>"></script>
 </body>
 </html>

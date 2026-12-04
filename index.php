@@ -2392,7 +2392,7 @@ if (file_exists('db.php')) {
 
     <!-- INTERACTION SCRIPT & ANIME.JS -->
     <!-- INTERACTION SCRIPT & ANIME.JS -->
-    <script src="theme.js"></script>
+    <script src="theme.js?v=<?php echo @filemtime(__DIR__.'/theme.js'); ?>"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
     <script>if(typeof anime==='undefined'){document.write('<script src="assets/anime.min.js"><\/script>');}</script>
     <script>

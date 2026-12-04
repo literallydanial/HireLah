@@ -116,10 +116,142 @@ function hideAiLoading() {
 }
 
 // --------------------------------------------------------------------------
-// 3. Document Ready Initialization
+// 3. Header Nav Overflow "More" Menu
+// --------------------------------------------------------------------------
+// When a page's top nav has more links than fit on one line (e.g. the admin
+// header keeps growing new sections every few weeks), whichever links don't
+// fit get moved into a "More ▾" dropdown instead of silently scrolling off
+// to the side -- a labeled button is something any admin immediately
+// understands, unlike an unlabeled scroll affordance. Injected here (not in
+// each PHP page's markup) because the header markup is duplicated across
+// ~28 files; this one spot covers all of them. Below the 840px breakpoint,
+// style.css already gives the nav its own horizontal-swipe mobile treatment
+// (a normal, well-understood touch gesture there), so this is skipped
+// entirely on narrow/mobile widths to avoid the two fighting each other.
+const NAV_OVERFLOW_BREAKPOINT = 840;
+const navOriginalLinks = new WeakMap();
+
+function getNavLinkGroups(navEl) {
+    if (!navOriginalLinks.has(navEl)) {
+        navOriginalLinks.set(navEl, Array.from(navEl.querySelectorAll(":scope > a")));
+    }
+    return navOriginalLinks.get(navEl);
+}
+
+// Desktop-only DOM structure: nav > [.nav-links-track (the <a> links),
+// .nav-more-btn, .nav-more-dropdown]. The track is what style.css's
+// nav.nav-links-wrapped rule switches nav's own overflow to visible for,
+// so the dropdown (a sibling of the track, not nested inside it) is never
+// clipped. Kept entirely out of the DOM on mobile (see unwrapNavTrack) so
+// the pre-existing, already-working mobile swipe-nav is untouched.
+function ensureNavStructure(navEl) {
+    let track = navEl.querySelector(":scope > .nav-links-track");
+    let moreBtn = navEl.querySelector(":scope > .nav-more-btn");
+    let dropdown = navEl.querySelector(":scope > .nav-more-dropdown");
+
+    if (!track) {
+        track = document.createElement("div");
+        track.className = "nav-links-track";
+        navEl.insertBefore(track, navEl.firstChild);
+        navEl.classList.add("nav-links-wrapped");
+    }
+    if (!moreBtn) {
+        moreBtn = document.createElement("button");
+        moreBtn.type = "button";
+        moreBtn.className = "nav-more-btn";
+        moreBtn.innerHTML = "More &#9662;";
+        moreBtn.setAttribute("aria-label", "Show more navigation links");
+        navEl.appendChild(moreBtn);
+    }
+    if (!dropdown) {
+        dropdown = document.createElement("div");
+        dropdown.className = "nav-more-dropdown";
+        navEl.appendChild(dropdown);
+
+        moreBtn.onclick = (e) => {
+            e.stopPropagation();
+            dropdown.classList.toggle("open");
+        };
+        document.addEventListener("click", (e) => {
+            if (!navEl.contains(e.target)) dropdown.classList.remove("open");
+        });
+    }
+    return { track, moreBtn, dropdown };
+}
+
+function unwrapNavTrack(navEl) {
+    const track = navEl.querySelector(":scope > .nav-links-track");
+    const moreBtn = navEl.querySelector(":scope > .nav-more-btn");
+    const dropdown = navEl.querySelector(":scope > .nav-more-dropdown");
+    if (!track && !moreBtn && !dropdown) return;
+
+    const links = getNavLinkGroups(navEl);
+    const anchorBeforeLinks = track || moreBtn || dropdown;
+    links.forEach((a) => { a.style.display = ""; navEl.insertBefore(a, anchorBeforeLinks); });
+
+    if (track) track.remove();
+    if (moreBtn) moreBtn.remove();
+    if (dropdown) dropdown.remove();
+    navEl.classList.remove("nav-links-wrapped");
+}
+
+function initNavOverflowMenu() {
+    document.querySelectorAll("nav:not(.keria-nav-center)").forEach((navEl) => {
+        const links = getNavLinkGroups(navEl);
+        if (links.length === 0) return;
+
+        if (window.innerWidth <= NAV_OVERFLOW_BREAKPOINT) {
+            // Mobile: fully restore nav to its original flat markup so the
+            // pre-existing CSS swipe-nav behaves exactly as it always did.
+            unwrapNavTrack(navEl);
+            return;
+        }
+
+        const { track, moreBtn, dropdown } = ensureNavStructure(navEl);
+
+        // Reset: put every link back in the track, in original order,
+        // before re-measuring -- otherwise a window resize could only ever
+        // move items INTO the dropdown, never back out.
+        links.forEach((a) => { a.style.display = ""; track.appendChild(a); });
+        dropdown.innerHTML = "";
+        moreBtn.classList.remove("has-overflow", "has-active-child");
+
+        const totalWidth = links.reduce((sum, a) => sum + a.offsetWidth + 4, 0);
+        if (totalWidth <= track.clientWidth) {
+            return; // everything fits, nothing to collapse
+        }
+
+        moreBtn.classList.add("has-overflow");
+        const moreBtnWidth = moreBtn.offsetWidth + 4;
+        let usedWidth = 0;
+        let anyHiddenActive = false;
+
+        links.forEach((a) => {
+            const w = a.offsetWidth + 4;
+            if (usedWidth + w + moreBtnWidth <= track.clientWidth) {
+                usedWidth += w;
+            } else {
+                if (a.classList.contains("active")) anyHiddenActive = true;
+                dropdown.appendChild(a);
+            }
+        });
+
+        if (anyHiddenActive) moreBtn.classList.add("has-active-child");
+    });
+}
+
+let navOverflowResizeTimer = null;
+window.addEventListener("resize", () => {
+    clearTimeout(navOverflowResizeTimer);
+    navOverflowResizeTimer = setTimeout(initNavOverflowMenu, 150);
+});
+
+// --------------------------------------------------------------------------
+// 4. Document Ready Initialization
 // --------------------------------------------------------------------------
 document.addEventListener("DOMContentLoaded", () => {
     initProgressBar();
+    initNavOverflowMenu();
 
     // Theme Toggle Button
     const btn = document.createElement("button");

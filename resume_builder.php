@@ -214,7 +214,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') ==
             $education[] = [
                 'school' => trim($school),
                 'degree' => trim($_POST['edu_degree'][$i] ?? ''),
-                'year' => trim($_POST['edu_year'][$i] ?? '')
+                'year' => trim($_POST['edu_year'][$i] ?? ''),
+                'cgpa' => trim($_POST['edu_cgpa'][$i] ?? '')
             ];
         }
     }
@@ -1227,7 +1228,7 @@ try {
                             <h4>Education</h4>
                             <?php foreach($generated['education'] as $edu): ?>
                                 <div style="font-weight:700; font-size:13.5px;"><?= htmlspecialchars($edu['degree'] ?? '') ?></div>
-                                <div style="font-size:12px; color:#666; margin-bottom:8px;"><?= htmlspecialchars(($edu['school'] ?? '') . (!empty($edu['year']) ? ' · ' . $edu['year'] : '')) ?></div>
+                                <div style="font-size:12px; color:#666; margin-bottom:8px;"><?= htmlspecialchars(($edu['school'] ?? '') . (!empty($edu['year']) ? ' · ' . $edu['year'] : '') . (!empty($edu['cgpa']) ? ' · CGPA: ' . $edu['cgpa'] : '')) ?></div>
                             <?php endforeach; ?>
                         <?php endif; ?>
                         <?php $education_html = ob_get_clean(); ?>
@@ -1658,6 +1659,10 @@ try {
                     <input type="text" name="edu_year[]" class="rb-input" placeholder="e.g. 2022">
                 </div>
             </div>
+            <div style="margin-top:12px; max-width:240px;">
+                <label class="rb-label">CGPA <span style="font-weight:400; color:#9CA3AF;">(optional)</span></label>
+                <input type="text" name="edu_cgpa[]" class="rb-input" placeholder="e.g. 3.75 — leave blank if you'd rather not share">
+            </div>
         </div>
     </template>
 
@@ -1702,6 +1707,7 @@ try {
             block.querySelector('[name="edu_degree[]"]').value = data.degree || '';
             block.querySelector('[name="edu_school[]"]').value = data.school || '';
             block.querySelector('[name="edu_year[]"]').value = data.year || '';
+            block.querySelector('[name="edu_cgpa[]"]').value = data.cgpa || '';
         }
         document.getElementById('eduContainer').appendChild(tpl);
     }
@@ -2032,6 +2038,12 @@ try {
                 break;
             case 'edu_year':
                 chatCurrentEdu.year = answer;
+                chatAddMsg("What's your CGPA? Totally optional — skip it if you'd rather not share.", 'ai');
+                chatStep = 'edu_cgpa';
+                chatShowChips(['Skip']);
+                break;
+            case 'edu_cgpa':
+                chatCurrentEdu.cgpa = answer.toLowerCase() === 'skip' ? '' : answer;
                 chatEducations.push(chatCurrentEdu);
                 chatCurrentEdu = {};
                 chatAddMsg('Add another education entry?', 'ai');
@@ -2076,6 +2088,7 @@ try {
             addHidden('edu_school[]', edu.school || '');
             addHidden('edu_degree[]', edu.degree || '');
             addHidden('edu_year[]', edu.year || '');
+            addHidden('edu_cgpa[]', edu.cgpa || '');
         });
         addHidden('skills', skillsAnswer);
     }
@@ -2189,6 +2202,6 @@ try {
         </div>
     </footer>
 
-    <script src="theme.js"></script>
+    <script src="theme.js?v=<?php echo @filemtime(__DIR__.'/theme.js'); ?>"></script>
 </body>
 </html>

@@ -236,6 +236,6 @@ $actions_list = $pdo->query("SELECT DISTINCT action FROM admin_logs ORDER BY act
         <?php endif; ?>
     </main>
 
-    <script src="theme.js"></script>
+    <script src="theme.js?v=<?php echo @filemtime(__DIR__.'/theme.js'); ?>"></script>
 </body>
 </html>
