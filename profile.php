@@ -998,6 +998,16 @@ if ($user['role'] === 'candidate') {
             align-items: start;
         }
 
+        /* Grid items default to min-width:auto, so without this they
+           refuse to shrink below their content's natural width -- on
+           narrow screens that forces the whole grid (and the page
+           itself) wider than the viewport. Same fix as
+           resume_check.php's .checker-left-pane / .checker-right-pane
+           and resume_builder.php's .builder-main-col / .builder-side-col. */
+        .settings-grid > .panel {
+            min-width: 0;
+        }
+
         @media (max-width: 992px) {
             .settings-grid {
                 grid-template-columns: 1fr !important;
@@ -1305,12 +1315,12 @@ if ($user['role'] === 'candidate') {
 
     <main class="keria-main-container">
         <?php if(isset($_SESSION['toast'])): ?>
-            <div class="toast-notification" style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:14px; padding:14px 20px; margin-bottom:24px; color:#065F46; font-size:13.5px; font-weight:600; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 10px rgba(0,0,0,0.02);">
-                <div style="display:flex; align-items:center; gap:10px;">
+            <div class="toast-notification" style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:14px; padding:14px 20px; margin-bottom:24px; color:#065F46; font-size:13.5px; font-weight:600; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; box-shadow:0 2px 10px rgba(0,0,0,0.02);">
+                <div style="display:flex; align-items:center; gap:10px; min-width:0;">
                     <span style="font-size:16px;">🌿</span>
-                    <span><?= htmlspecialchars($_SESSION['toast']) ?></span>
+                    <span style="min-width:0;"><?= htmlspecialchars($_SESSION['toast']) ?></span>
                 </div>
-                <button type="button" class="toast-close-btn" onclick="this.parentElement.remove()" style="background:none; border:none; color:#065F46; font-size:16px; cursor:pointer;">✕</button>
+                <button type="button" class="toast-close-btn" onclick="this.parentElement.remove()" style="background:none; border:none; color:#065F46; font-size:16px; cursor:pointer; flex-shrink:0;">✕</button>
                 <?php unset($_SESSION['toast']); ?>
             </div>
         <?php endif; ?>
@@ -2032,7 +2042,7 @@ if ($user['role'] === 'candidate') {
                                     Send this code to friends. When they enter it in their profile, you get <strong>+3 extra Screenings</strong> and <strong>+3 extra Builder uses</strong>!
                                 </p>
                                 
-                                <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+                                <div style="display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
                                     <div id="referralCodeText" style="font-family:monospace; font-size:19px; font-weight:900; letter-spacing:1.5px; background:#FFFFFF; border:2px dashed #0A0A0A; padding:10px 18px; border-radius:10px; color:#0A0A0A; user-select:all;">
                                         <?= htmlspecialchars($my_referral_code ?? 'KL-REWARDS') ?>
                                     </div>

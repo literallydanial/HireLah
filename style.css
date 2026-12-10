@@ -403,6 +403,23 @@ main {
   align-items: start;
 }
 
+/* Unlike this site's other 2-column layouts (resume_check.php's
+   .checker-split-grid, resume_builder.php's .builder-layout-grid,
+   profile.php's .settings-grid), .grid-2 never had a breakpoint to
+   collapse to a single column -- the fixed 460px second column plus
+   gap was forced onto every screen size, guaranteed wider than any
+   phone viewport. min-width:0 also added as the same safety net used
+   on those other grids, since grid items default to refusing to
+   shrink below their content's natural width. */
+@media (max-width: 900px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+.grid-2 > .panel {
+  min-width: 0;
+}
+
 .panel {
   background: var(--card);
   border: var(--glass-border);
