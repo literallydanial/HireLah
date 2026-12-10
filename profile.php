@@ -1100,6 +1100,7 @@ if ($user['role'] === 'candidate') {
             margin-bottom: 16px;
             display: flex;
             align-items: center;
+            flex-wrap: wrap;
             gap: 8px;
         }
 
@@ -1958,7 +1959,7 @@ if ($user['role'] === 'candidate') {
                     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:18px; margin-bottom:28px;">
                         <!-- Screening Quota Card -->
                         <div style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:14px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
                                 <div style="display:flex; align-items:center; gap:8px;">
                                     <span style="font-size:20px;">📄⚡</span>
                                     <span style="font-size:14px; font-weight:800; color:#111827;">AI Resume Screening</span>
@@ -1967,13 +1968,13 @@ if ($user['role'] === 'candidate') {
                                     <?= ($quota_screening['is_admin']) ? 'Unlimited' : ($quota_screening['total_remaining'] . ' left') ?>
                                 </span>
                             </div>
-                            
+
                             <div style="margin-bottom:12px;">
-                                <div style="display:flex; justify-content:space-between; font-size:12.5px; color:var(--mut); margin-bottom:6px;">
+                                <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px; font-size:12.5px; color:var(--mut); margin-bottom:6px;">
                                     <span>Weekly Free Used: <strong><?= $quota_screening['used_this_week'] ?> / 3</strong></span>
                                     <span>Bonus Credits: <strong style="color:var(--keria-green-text);">+<?= $quota_screening['bonus_credits'] ?></strong></span>
                                 </div>
-                                <?php 
+                                <?php
                                     $scr_pct = min(100, round(($quota_screening['used_this_week'] / 3) * 100));
                                 ?>
                                 <div style="height:7px; background:#F3F4F6; border-radius:99px; overflow:hidden;">
@@ -1981,7 +1982,7 @@ if ($user['role'] === 'candidate') {
                                 </div>
                             </div>
 
-                            <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:#6B7280; padding-top:10px; border-top:1px dashed #E5E7EB;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:11.5px; color:#6B7280; padding-top:10px; border-top:1px dashed #E5E7EB;">
                                 <span>🔄 Weekly refresh: <strong><?= htmlspecialchars($quota_screening['reset_day']) ?></strong></span>
                                 <a href="resume_check.php" style="color:#0A0A0A; font-weight:700; text-decoration:underline;">Screen Resume &rarr;</a>
                             </div>
@@ -1989,7 +1990,7 @@ if ($user['role'] === 'candidate') {
 
                         <!-- Builder Quota Card -->
                         <div style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:14px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
                                 <div style="display:flex; align-items:center; gap:8px;">
                                     <span style="font-size:20px;">🛠️✨</span>
                                     <span style="font-size:14px; font-weight:800; color:#111827;">AI Resume Builder</span>
@@ -1998,13 +1999,13 @@ if ($user['role'] === 'candidate') {
                                     <?= ($quota_builder['is_admin']) ? 'Unlimited' : ($quota_builder['total_remaining'] . ' left') ?>
                                 </span>
                             </div>
-                            
+
                             <div style="margin-bottom:12px;">
-                                <div style="display:flex; justify-content:space-between; font-size:12.5px; color:var(--mut); margin-bottom:6px;">
+                                <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px; font-size:12.5px; color:var(--mut); margin-bottom:6px;">
                                     <span>Weekly Free Used: <strong><?= $quota_builder['used_this_week'] ?> / 3</strong></span>
                                     <span>Bonus Credits: <strong style="color:var(--keria-green-text);">+<?= $quota_builder['bonus_credits'] ?></strong></span>
                                 </div>
-                                <?php 
+                                <?php
                                     $bld_pct = min(100, round(($quota_builder['used_this_week'] / 3) * 100));
                                 ?>
                                 <div style="height:7px; background:#F3F4F6; border-radius:99px; overflow:hidden;">
@@ -2012,7 +2013,7 @@ if ($user['role'] === 'candidate') {
                                 </div>
                             </div>
 
-                            <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:#6B7280; padding-top:10px; border-top:1px dashed #E5E7EB;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:11.5px; color:#6B7280; padding-top:10px; border-top:1px dashed #E5E7EB;">
                                 <span>🔄 Weekly refresh: <strong><?= htmlspecialchars($quota_builder['reset_day']) ?></strong></span>
                                 <a href="resume_builder.php" style="color:#0A0A0A; font-weight:700; text-decoration:underline;">Build Resume &rarr;</a>
                             </div>
@@ -2041,7 +2042,7 @@ if ($user['role'] === 'candidate') {
                                 </div>
                             </div>
 
-                            <div style="font-size:12px; color:#374151; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:8px; padding:8px 12px; display:flex; align-items:center; justify-content:space-between;">
+                            <div style="font-size:12px; color:#374151; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:8px; padding:8px 12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px;">
                                 <span>👥 Friends Referred: <strong><?= (int)$referral_stats['total_referred'] ?></strong></span>
                                 <span style="color:var(--keria-green-text); font-weight:700;">+<?= (int)$referral_stats['credits_earned'] ?> Total Bonus Earned</span>
                             </div>

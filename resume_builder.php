@@ -519,6 +519,20 @@ try {
             align-items: start;
         }
 
+        /* Grid items default to min-width:auto, so without this they
+           refuse to shrink below their content's natural width -- on
+           narrow screens that forces the whole grid (and everything
+           inside it) wider than the viewport. Since body has
+           overflow-x:hidden, that overflow doesn't scroll into view,
+           it just gets silently clipped, making the page look
+           "stuck"/unscrollable instead of simply wrapping. Same fix
+           already applied to resume_check.php's .checker-left-pane /
+           .checker-right-pane. */
+        .builder-main-col,
+        .builder-side-col {
+            min-width: 0;
+        }
+
         @media (max-width: 1080px) {
             .builder-layout-grid {
                 grid-template-columns: 1fr;
@@ -839,6 +853,13 @@ try {
             gap: 4px;
             margin-bottom: 22px;
             box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+            max-width: 100%;
+            overflow-x: auto;
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .mode-toggle-bar::-webkit-scrollbar {
+            display: none;
         }
 
         .mode-toggle-btn {
@@ -852,6 +873,8 @@ try {
             cursor: pointer;
             transition: all 0.2s ease;
             font-family: inherit;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .mode-toggle-btn.active {
@@ -1138,12 +1161,12 @@ try {
     <main class="keria-main-container">
 
         <?php if(isset($_SESSION['toast'])): ?>
-            <div class="toast-notification no-print" style="margin-bottom:20px; background:#DCFCE7; border:1px solid #86EFAC; border-radius:14px; padding:12px 18px; color:#15803D; font-size:13.5px; display:flex; align-items:center; justify-content:space-between;">
-                <div style="display:flex; align-items:center; gap:8px;">
+            <div class="toast-notification no-print" style="margin-bottom:20px; background:#DCFCE7; border:1px solid #86EFAC; border-radius:14px; padding:12px 18px; color:#15803D; font-size:13.5px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
                     <span>🌿</span>
-                    <span><?= htmlspecialchars($_SESSION['toast']) ?></span>
+                    <span style="min-width:0;"><?= htmlspecialchars($_SESSION['toast']) ?></span>
                 </div>
-                <button type="button" onclick="this.parentElement.remove()" style="background:none; border:none; color:#15803D; font-weight:bold; cursor:pointer;">✕</button>
+                <button type="button" onclick="this.parentElement.remove()" style="background:none; border:none; color:#15803D; font-weight:bold; cursor:pointer; flex-shrink:0;">✕</button>
                 <?php unset($_SESSION['toast']); ?>
             </div>
         <?php endif; ?>
@@ -1347,7 +1370,7 @@ try {
 
                                 <!-- Optional Tailoring Fields -->
                                 <div style="margin-top:22px; padding-top:20px; border-top:1px solid #F3F4F6;">
-                                    <div style="font-size:13.5px; font-weight:800; color:#0A0A0A; margin-bottom:12px; display:flex; align-items:center; gap:6px;">
+                                    <div style="font-size:13.5px; font-weight:800; color:#0A0A0A; margin-bottom:12px; display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
                                         <span>🎯 Role Targeting & Preferences</span>
                                         <span style="font-size:11.5px; font-weight:600; color:#9CA3AF;">(Optional)</span>
                                     </div>
@@ -1583,8 +1606,8 @@ try {
                                                 <?= htmlspecialchars($pb['target_title'] ?: 'Resume') ?>
                                             </div>
                                         </div>
-                                        <div style="display:flex; align-items:center; gap:8px;">
-                                            <span style="font-size:11.5px; color:#6B7280;"><?= date('d M Y', strtotime($pb['created_at'])) ?></span>
+                                        <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                                            <span style="font-size:11.5px; color:#6B7280; white-space:nowrap;"><?= date('d M Y', strtotime($pb['created_at'])) ?></span>
                                             <span style="color:#9CA3AF; font-size:16px; font-weight:700;">&rsaquo;</span>
                                         </div>
                                     </a>
