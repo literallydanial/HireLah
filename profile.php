@@ -1206,6 +1206,41 @@ if ($user['role'] === 'candidate') {
             color: #F9FAFB !important;
             border-color: #383940 !important;
         }
+        /* Weekly Quota & Referral Rewards cards -- these are hardcoded
+           white/light islands (inline styles, no classes) that never
+           adapted to dark mode. Classes added inline below so this
+           block can target them without touching light-mode styling. */
+        [data-theme="dark"] .quota-mini-card,
+        [data-theme="dark"] .referral-mini-card {
+            background: #26272C !important;
+            border-color: #383940 !important;
+        }
+        [data-theme="dark"] .mini-card-title,
+        [data-theme="dark"] .mini-card-link {
+            color: #F9FAFB !important;
+        }
+        [data-theme="dark"] .mini-card-footer {
+            color: #A5ACB8;
+            border-top-color: #383940 !important;
+        }
+        [data-theme="dark"] .mini-progress-track {
+            background: #1F2024 !important;
+        }
+        [data-theme="dark"] .referral-code-box {
+            background: #1F2024 !important;
+            border-color: #F9FAFB !important;
+            color: #F9FAFB !important;
+        }
+        [data-theme="dark"] .referral-stat-box {
+            background: #1F2024 !important;
+            border-color: #383940 !important;
+            color: #A5ACB8 !important;
+        }
+        [data-theme="dark"] .redeem-input {
+            background: #1F2024 !important;
+            border-color: #383940 !important;
+            color: #F9FAFB !important;
+        }
     </style>
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=<?php echo @filemtime(__DIR__.'/favicon-32x32.png'); ?>">
     <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png?v=<?php echo @filemtime(__DIR__.'/favicon-16x16.png'); ?>">
@@ -1968,11 +2003,11 @@ if ($user['role'] === 'candidate') {
                     <!-- Quota Status Cards Grid -->
                     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:18px; margin-bottom:28px;">
                         <!-- Screening Quota Card -->
-                        <div style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:14px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+                        <div class="quota-mini-card" style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:14px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
                             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
                                 <div style="display:flex; align-items:center; gap:8px;">
                                     <span style="font-size:20px;">📄⚡</span>
-                                    <span style="font-size:14px; font-weight:800; color:#111827;">AI Resume Screening</span>
+                                    <span class="mini-card-title" style="font-size:14px; font-weight:800; color:#111827;">AI Resume Screening</span>
                                 </div>
                                 <span style="font-size:12px; font-weight:700; color:var(--keria-green-text); background:var(--keria-green-bg); padding:3px 8px; border-radius:6px;">
                                     <?= ($quota_screening['is_admin']) ? 'Unlimited' : ($quota_screening['total_remaining'] . ' left') ?>
@@ -1987,23 +2022,23 @@ if ($user['role'] === 'candidate') {
                                 <?php
                                     $scr_pct = min(100, round(($quota_screening['used_this_week'] / 3) * 100));
                                 ?>
-                                <div style="height:7px; background:#F3F4F6; border-radius:99px; overflow:hidden;">
+                                <div class="mini-progress-track" style="height:7px; background:#F3F4F6; border-radius:99px; overflow:hidden;">
                                     <div style="height:100%; width:<?= $scr_pct ?>%; background:<?= ($quota_screening['free_remaining'] === 0) ? '#F59E0B' : '#10B981' ?>; border-radius:99px;"></div>
                                 </div>
                             </div>
 
-                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:11.5px; color:#6B7280; padding-top:10px; border-top:1px dashed #E5E7EB;">
+                            <div class="mini-card-footer" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:11.5px; color:#6B7280; padding-top:10px; border-top:1px dashed #E5E7EB;">
                                 <span>🔄 Weekly refresh: <strong><?= htmlspecialchars($quota_screening['reset_day']) ?></strong></span>
-                                <a href="resume_check.php" style="color:#0A0A0A; font-weight:700; text-decoration:underline;">Screen Resume &rarr;</a>
+                                <a href="resume_check.php" class="mini-card-link" style="color:#0A0A0A; font-weight:700; text-decoration:underline;">Screen Resume &rarr;</a>
                             </div>
                         </div>
 
                         <!-- Builder Quota Card -->
-                        <div style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:14px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+                        <div class="quota-mini-card" style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:14px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
                             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
                                 <div style="display:flex; align-items:center; gap:8px;">
                                     <span style="font-size:20px;">🛠️✨</span>
-                                    <span style="font-size:14px; font-weight:800; color:#111827;">AI Resume Builder</span>
+                                    <span class="mini-card-title" style="font-size:14px; font-weight:800; color:#111827;">AI Resume Builder</span>
                                 </div>
                                 <span style="font-size:12px; font-weight:700; color:var(--keria-green-text); background:var(--keria-green-bg); padding:3px 8px; border-radius:6px;">
                                     <?= ($quota_builder['is_admin']) ? 'Unlimited' : ($quota_builder['total_remaining'] . ' left') ?>
@@ -2018,14 +2053,14 @@ if ($user['role'] === 'candidate') {
                                 <?php
                                     $bld_pct = min(100, round(($quota_builder['used_this_week'] / 3) * 100));
                                 ?>
-                                <div style="height:7px; background:#F3F4F6; border-radius:99px; overflow:hidden;">
+                                <div class="mini-progress-track" style="height:7px; background:#F3F4F6; border-radius:99px; overflow:hidden;">
                                     <div style="height:100%; width:<?= $bld_pct ?>%; background:<?= ($quota_builder['free_remaining'] === 0) ? '#F59E0B' : '#10B981' ?>; border-radius:99px;"></div>
                                 </div>
                             </div>
 
-                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:11.5px; color:#6B7280; padding-top:10px; border-top:1px dashed #E5E7EB;">
+                            <div class="mini-card-footer" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:11.5px; color:#6B7280; padding-top:10px; border-top:1px dashed #E5E7EB;">
                                 <span>🔄 Weekly refresh: <strong><?= htmlspecialchars($quota_builder['reset_day']) ?></strong></span>
-                                <a href="resume_builder.php" style="color:#0A0A0A; font-weight:700; text-decoration:underline;">Build Resume &rarr;</a>
+                                <a href="resume_builder.php" class="mini-card-link" style="color:#0A0A0A; font-weight:700; text-decoration:underline;">Build Resume &rarr;</a>
                             </div>
                         </div>
                     </div>
@@ -2033,9 +2068,9 @@ if ($user['role'] === 'candidate') {
                     <!-- Referral Sharing & Redeem Section -->
                     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:20px;">
                         <!-- Column 1: Your Referral Code to Share -->
-                        <div style="background:#F9FAFB; border:1px solid #E5E7EB; border-radius:14px; padding:20px; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div class="referral-mini-card" style="background:#F9FAFB; border:1px solid #E5E7EB; border-radius:14px; padding:20px; display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
-                                <div style="font-size:13px; font-weight:800; color:#111827; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+                                <div class="mini-card-title" style="font-size:13px; font-weight:800; color:#111827; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
                                     <span>🚀</span> Your Personal Referral Code
                                 </div>
                                 <p style="font-size:12.5px; color:var(--mut); margin-bottom:14px; line-height:1.4;">
@@ -2043,7 +2078,7 @@ if ($user['role'] === 'candidate') {
                                 </p>
                                 
                                 <div style="display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-                                    <div id="referralCodeText" style="font-family:monospace; font-size:19px; font-weight:900; letter-spacing:1.5px; background:#FFFFFF; border:2px dashed #0A0A0A; padding:10px 18px; border-radius:10px; color:#0A0A0A; user-select:all;">
+                                    <div id="referralCodeText" class="referral-code-box" style="font-family:monospace; font-size:19px; font-weight:900; letter-spacing:1.5px; background:#FFFFFF; border:2px dashed #0A0A0A; padding:10px 18px; border-radius:10px; color:#0A0A0A; user-select:all;">
                                         <?= htmlspecialchars($my_referral_code ?? 'KL-REWARDS') ?>
                                     </div>
                                     <button type="button" onclick="copyReferralCode()" class="btn-primary" style="padding:11px 18px; font-size:12.5px; font-weight:800; border-radius:10px; display:inline-flex; align-items:center; gap:6px; width:auto; cursor:pointer;" id="copyRefBtn">
@@ -2052,16 +2087,16 @@ if ($user['role'] === 'candidate') {
                                 </div>
                             </div>
 
-                            <div style="font-size:12px; color:#374151; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:8px; padding:8px 12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px;">
+                            <div class="referral-stat-box" style="font-size:12px; color:#374151; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:8px; padding:8px 12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px;">
                                 <span>👥 Friends Referred: <strong><?= (int)$referral_stats['total_referred'] ?></strong></span>
                                 <span style="color:var(--keria-green-text); font-weight:700;">+<?= (int)$referral_stats['credits_earned'] ?> Total Bonus Earned</span>
                             </div>
                         </div>
 
                         <!-- Column 2: Redeem a Friend's Referral Code -->
-                        <div style="background:#F9FAFB; border:1px solid #E5E7EB; border-radius:14px; padding:20px; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div class="referral-mini-card" style="background:#F9FAFB; border:1px solid #E5E7EB; border-radius:14px; padding:20px; display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
-                                <div style="font-size:13px; font-weight:800; color:#111827; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+                                <div class="mini-card-title" style="font-size:13px; font-weight:800; color:#111827; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
                                     <span>🎁</span> Redeem a Friend's Code
                                 </div>
                                 <p style="font-size:12.5px; color:var(--mut); margin-bottom:14px; line-height:1.4;">
@@ -2081,7 +2116,7 @@ if ($user['role'] === 'candidate') {
                                 <?php else: ?>
                                     <form method="POST" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
                                         <input type="hidden" name="action" value="redeem_referral">
-                                        <input type="text" name="referral_code" placeholder="e.g. KL-2A8B9C" required style="flex:1; min-width:180px; padding:11px 14px; font-size:13.5px; font-weight:700; text-transform:uppercase; letter-spacing:1px; border:1px solid #D1D5DB; border-radius:10px; background:#FFFFFF;">
+                                        <input type="text" name="referral_code" placeholder="e.g. KL-2A8B9C" required class="redeem-input" style="flex:1; min-width:180px; padding:11px 14px; font-size:13.5px; font-weight:700; text-transform:uppercase; letter-spacing:1px; border:1px solid #D1D5DB; border-radius:10px; background:#FFFFFF;">
                                         <button type="submit" class="btn-primary" style="padding:11px 20px; font-size:13px; font-weight:800; border-radius:10px; width:auto; cursor:pointer;">
                                             Redeem (+3)
                                         </button>
@@ -2094,9 +2129,9 @@ if ($user['role'] === 'candidate') {
                         </div>
 
                         <!-- Column 3: Redeem a Keria Event Code -->
-                        <div style="background:#F9FAFB; border:1px solid #E5E7EB; border-radius:14px; padding:20px; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div class="referral-mini-card" style="background:#F9FAFB; border:1px solid #E5E7EB; border-radius:14px; padding:20px; display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
-                                <div style="font-size:13px; font-weight:800; color:#111827; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+                                <div class="mini-card-title" style="font-size:13px; font-weight:800; color:#111827; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
                                     <span>🎟️</span> Redeem an Event Code
                                 </div>
                                 <p style="font-size:12.5px; color:var(--mut); margin-bottom:14px; line-height:1.4;">
@@ -2105,7 +2140,7 @@ if ($user['role'] === 'candidate') {
 
                                 <form method="POST" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
                                     <input type="hidden" name="action" value="redeem_event_code">
-                                    <input type="text" name="event_code" placeholder="e.g. CAREERFAIR2026" required style="flex:1; min-width:180px; padding:11px 14px; font-size:13.5px; font-weight:700; text-transform:uppercase; letter-spacing:1px; border:1px solid #D1D5DB; border-radius:10px; background:#FFFFFF;">
+                                    <input type="text" name="event_code" placeholder="e.g. CAREERFAIR2026" required class="redeem-input" style="flex:1; min-width:180px; padding:11px 14px; font-size:13.5px; font-weight:700; text-transform:uppercase; letter-spacing:1px; border:1px solid #D1D5DB; border-radius:10px; background:#FFFFFF;">
                                     <button type="submit" class="btn-primary" style="padding:11px 20px; font-size:13px; font-weight:800; border-radius:10px; width:auto; cursor:pointer;">
                                         Redeem
                                     </button>

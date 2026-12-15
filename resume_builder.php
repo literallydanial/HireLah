@@ -1186,7 +1186,7 @@ try {
                 <div class="keria-card no-print" style="margin-bottom:24px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
                         <div>
-                            <div style="font-size:22px; font-weight:900; color:#0A0A0A; margin:0;">🎉 Your AI Resume is Ready!</div>
+                            <div style="font-size:22px; font-weight:900; color:var(--txt); margin:0;">🎉 Your AI Resume is Ready!</div>
                             <div style="font-size:13px; color:#6B7280; margin-top:4px;">Review your polished resume below, download it, or tweak details.</div>
                         </div>
                         <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -1327,7 +1327,7 @@ try {
                                                 <line x1="12" y1="3" x2="12" y2="15"></line>
                                             </svg>
                                         </div>
-                                        <div style="font-size:16.5px; font-weight:800; color:#0A0A0A; margin-bottom:6px;">
+                                        <div style="font-size:16.5px; font-weight:800; color:var(--txt); margin-bottom:6px;">
                                             Drag & drop your resume file here
                                         </div>
                                         <div style="font-size:13.5px; color:#6B7280; margin-bottom:14px;">
@@ -1370,7 +1370,7 @@ try {
 
                                 <!-- Optional Tailoring Fields -->
                                 <div style="margin-top:22px; padding-top:20px; border-top:1px solid #F3F4F6;">
-                                    <div style="font-size:13.5px; font-weight:800; color:#0A0A0A; margin-bottom:12px; display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+                                    <div style="font-size:13.5px; font-weight:800; color:var(--txt); margin-bottom:12px; display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
                                         <span>🎯 Role Targeting & Preferences</span>
                                         <span style="font-size:11.5px; font-weight:600; color:#9CA3AF;">(Optional)</span>
                                     </div>
@@ -1602,7 +1602,7 @@ try {
                                     <a href="resume_builder.php?view=<?= (int)$pb['id'] ?>" class="recent-row" title="View resume for <?= htmlspecialchars($pb['target_title']) ?>">
                                         <div style="display:flex; align-items:center; gap:12px; min-width:0;">
                                             <span style="font-size:18px;">📄</span>
-                                            <div style="font-size:13.5px; font-weight:700; color:#0A0A0A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                            <div style="font-size:13.5px; font-weight:700; color:var(--txt); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                                                 <?= htmlspecialchars($pb['target_title'] ?: 'Resume') ?>
                                             </div>
                                         </div>
@@ -1617,7 +1617,7 @@ try {
                     <?php else: ?>
                         <div class="keria-card" style="text-align:center; padding:32px 20px;">
                             <div style="font-size:32px; margin-bottom:8px;">💡</div>
-                            <div style="font-weight:800; font-size:14.5px; color:#0A0A0A; margin-bottom:4px;">Pro Tip</div>
+                            <div style="font-weight:800; font-size:14.5px; color:var(--txt); margin-bottom:4px;">Pro Tip</div>
                             <div style="font-size:12.5px; color:#6B7280; line-height:1.5;">
                                 After generating, you can download your resume in both ATS-friendly PDF and editable Word formats!
                             </div>
